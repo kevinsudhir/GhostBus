@@ -15,6 +15,8 @@ public sealed class RouteLine
     /// <summary>Matches closer together than this belong to the same pass along a street.</summary>
     private const double SamePassMetres = 200;
 
+    private const double MetresPerDegreeLat = Math.PI / 180 * GeoMath.EarthRadiusMetres;
+
     private readonly GeoPoint[] _points;
     private readonly double[] _cumulativeMetres;
 
@@ -131,10 +133,11 @@ public sealed class RouteLine
         var approaches = new List<LineMatch>();
         var lastSegment = _points.Length - 2;
         var stillApproaching = true;
+        var metresPerDegreeLon = MetresPerDegreeLat * Math.Cos(double.DegreesToRadians(point.Lat));
 
         for (var i = 0; i <= lastSegment; i++)
         {
-            var (fraction, offset) = Project(point, _points[i], _points[i + 1]);
+            var (fraction, offset) = Project(point, _points[i], _points[i + 1], metresPerDegreeLon);
             var closestIsInside = fraction is > 0 and < 1;
             var closestIsStart = fraction <= 0 && stillApproaching;
             var closestIsLineEnd = fraction >= 1 && i == lastSegment;
@@ -155,15 +158,13 @@ public sealed class RouteLine
     /// Projects a point onto a segment using a flat map centred on the point.
     /// This is accurate to well under a metre at city distances.
     /// </summary>
-    private static (double Fraction, double OffsetMetres) Project(GeoPoint point, GeoPoint start, GeoPoint end)
+    private static (double Fraction, double OffsetMetres) Project(
+        GeoPoint point, GeoPoint start, GeoPoint end, double metresPerDegreeLon)
     {
-        var metresPerDegreeLat = double.DegreesToRadians(1) * GeoMath.EarthRadiusMetres;
-        var metresPerDegreeLon = metresPerDegreeLat * Math.Cos(double.DegreesToRadians(point.Lat));
-
         var startX = (start.Lon - point.Lon) * metresPerDegreeLon;
-        var startY = (start.Lat - point.Lat) * metresPerDegreeLat;
+        var startY = (start.Lat - point.Lat) * MetresPerDegreeLat;
         var segmentX = (end.Lon - start.Lon) * metresPerDegreeLon;
-        var segmentY = (end.Lat - start.Lat) * metresPerDegreeLat;
+        var segmentY = (end.Lat - start.Lat) * MetresPerDegreeLat;
 
         var lengthSquared = (segmentX * segmentX) + (segmentY * segmentY);
         var fraction = lengthSquared == 0
