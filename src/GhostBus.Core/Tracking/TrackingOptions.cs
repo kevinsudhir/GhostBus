@@ -34,6 +34,9 @@ public sealed record TrackingOptions
 
     public TimeSpan VeryLateAfter { get; init; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>How far back under the limit a very late bus must get before its alert closes.</summary>
+    public TimeSpan VeryLateMargin { get; init; } = TimeSpan.FromMinutes(1);
+
     // Buses that stop reporting
 
     public TimeSpan FadeAfter { get; init; } = TimeSpan.FromMinutes(2);
@@ -45,6 +48,9 @@ public sealed record TrackingOptions
     public double BunchDistanceMetres { get; init; } = 300;
 
     public TimeSpan BunchDuration { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>How long two bunched buses must be apart before the alert closes.</summary>
+    public TimeSpan BunchApartFor { get; init; } = TimeSpan.FromMinutes(1);
 
     /// <summary>Buses planned closer together than this are expected to be near each other.</summary>
     public TimeSpan BunchMinPlannedGap { get; init; } = TimeSpan.FromMinutes(5);
