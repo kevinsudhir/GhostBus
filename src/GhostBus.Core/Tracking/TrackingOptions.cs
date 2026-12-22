@@ -81,4 +81,7 @@ public sealed record TrackingOptions
     public double OperatorMinShare { get; init; } = 0.5;
 
     public int OperatorMinTrips { get; init; } = 4;
+
+    /// <summary>The furthest a bus could have travelled, with some allowance for GPS error.</summary>
+    internal double MaxAdvanceMetres(TimeSpan elapsed) => (MaxSpeedKmh * 1000 * elapsed.TotalHours) + OffRouteMetres;
 }

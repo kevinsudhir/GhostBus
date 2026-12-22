@@ -139,6 +139,7 @@ Only trips that start inside the city are checked, and only if data was being co
 | A matched bus appears | Alert closes as *started late* |
 | An unmatched bus follows the route | Alert changes to *unclear* |
 | The trip's scheduled end passes with no bus | Recorded as *no sign of bus* |
+| The operator's checks are paused | Alert changes to *unclear* |
 
 **Protection against false alarms:** ghost checks pause for everyone if no new data arrives for 2 minutes. They pause for one operator if fewer than half its trips due in the last 30 minutes have a matched bus, because that suggests a data problem. If an operator had fewer than 4 trips due in that time, all its trips so far that day are used instead, and checks stay paused until at least one has had a matched bus. The screen says when checks are paused. After a pause, trips that were due during it are marked *unclear*.
 

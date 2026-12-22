@@ -414,7 +414,7 @@ public sealed class GhostDetector(ITimetable timetable, TrackingOptions options)
 | Same journey listed under two trip IDs, one matched | No alert |
 
 - [ ] **Step 3:** Run `dotnet test`. Expected: FAIL.
-- [ ] **Step 4: Implement.** Check one trip per `JourneyKey`. A bus follows the line when at least 3 unmatched positions in a row are within 50 m of it, progress increases each time, and they cover at least 500 m, all since 15 minutes before the start. The alert's location is `Line.PointAt(AlongAt(now))`.
+- [ ] **Step 4: Implement.** Check one trip per `JourneyKey`. A bus follows the line when at least 3 unmatched positions in a row are within 50 m of it, progress never falls back by more than 50 m of GPS noise, and they cover at least 500 m, all since 15 minutes before the start. The alert's location is `Line.PointAt(AlongAt(now))`.
 - [ ] **Step 5:** Run `dotnet test`. Expected: PASS.
 - [ ] **Step 6:** Commit `feat: detect possible ghost buses`.
 

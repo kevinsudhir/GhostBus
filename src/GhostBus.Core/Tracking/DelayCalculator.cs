@@ -49,8 +49,7 @@ public sealed class DelayCalculator(TrackingOptions options)
     {
         if (last?.AlongMetres is { } previousAlong)
         {
-            var hours = (position.RecordedAt - last.RecordedAt).TotalHours;
-            var maxAdvance = (options.MaxSpeedKmh * 1000 * hours) + options.OffRouteMetres;
+            var maxAdvance = options.MaxAdvanceMetres(position.RecordedAt - last.RecordedAt);
             if (trip.Line.Continue(position.Point, previousAlong, maxAdvance, options.OffRouteMetres) is { } match)
             {
                 return match;
