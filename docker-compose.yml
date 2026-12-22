@@ -1,0 +1,22 @@
+services:
+  database:
+    # The official PostGIS image has no ARM64 version, so this one is used to support newer Macs too.
+    image: imresamu/postgis:17-3.5-alpine
+    environment:
+      POSTGRES_DB: ghostbus
+      POSTGRES_USER: ghostbus
+      POSTGRES_PASSWORD: local-only
+    command: ["postgres", "-c", "shared_buffers=128MB"]
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:5432:5432" # Reachable from this computer only.
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ghostbus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  database:

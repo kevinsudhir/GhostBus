@@ -150,6 +150,16 @@ public class GtfsReaderTests
             TimeSpan.FromSeconds(1));
 
     [Fact]
+    public void Estimated_times_are_whole_seconds()
+    {
+        using var zip = new GtfsZip(("stop_times.txt",
+            "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n" +
+            "city,08:00:00,08:00:00,s1,1\ncity,,,s2,2\ncity,08:00:07,08:00:07,s3,3\n"));
+
+        Assert.Equal(0, Single(Read(zip), "city", Wednesday).Stops[1].Due.Ticks % TimeSpan.TicksPerSecond);
+    }
+
+    [Fact]
     public void Stop_distances_never_decrease_along_a_trip()
     {
         // Out and back along one street, calling at the middle stop in both directions.

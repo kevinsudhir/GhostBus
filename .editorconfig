@@ -20,3 +20,9 @@ trim_trailing_whitespace = false
 # Test names read as sentences, so underscores are allowed.
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+# xUnit cleans up through IAsyncLifetime, which this rule does not recognise.
+dotnet_diagnostic.CA1001.severity = none
+
+[src/GhostBus.Web/Data/Migrations/**.cs]
+generated_code = true

@@ -188,7 +188,7 @@ public static class GtfsReader
             {
                 var distance = along[i] - along[lastTimed];
                 var fraction = distance > 0 ? (along[gap] - along[lastTimed]) / distance : 0;
-                due[gap] = due[lastTimed] + ((due[i] - due[lastTimed]) * fraction);
+                due[gap] = due[lastTimed] + TimeSpan.FromSeconds(Math.Round((due[i] - due[lastTimed]).TotalSeconds * fraction));
             }
 
             lastTimed = i;

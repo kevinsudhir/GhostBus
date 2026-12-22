@@ -462,14 +462,15 @@ public static class SyntheticRecording {
 
 **Produces:**
 ```csharp
-public sealed class TimetableStore(GhostBusDb db) {
+public sealed record LoadedTimetable(int VersionId, ITimetable Timetable);
+public sealed class TimetableStore(GhostBusDb db, TimeProvider time) {
     public Task ImportAsync(string gtfsZip, CityArea area, DateOnly from, DateOnly to, CancellationToken ct);
-    public Task<ITimetable> LoadAsync(DateOnly serviceDate, CancellationToken ct);   // the day before to the day after
+    public Task<LoadedTimetable?> LoadAsync(DateOnly serviceDate, CancellationToken ct);   // null before the first import; trips ending from 3 hours before the day to those starting 30 hours into it
 }
 public enum RunKind { Live, Replay, DemoLoop }
 ```
 
-Entities: `TimetableVersion`, `Route`, `Trip`, `TripStop`, `Stop`, `RouteLine` (PostGIS line), `Run`, `BusPosition` (PostGIS point), `TripStatus`, `Alert`, `DailyRouteSummary`. Unique keys: `BusPosition` on run, vehicle and recorded time; `Alert` on run and alert ID; `TripStatus` on run, trip and service date.
+Entities: `TimetableVersion`, `Route`, `Trip`, `TripStop`, `Stop`, `RouteLine` (PostGIS line), `Run`, `BusPosition` (PostGIS point), `TripStatus` and `Alert`. `DailyRouteSummary` is added in Task 16. Unique keys: `BusPosition` on run, vehicle and recorded time; `Alert` on run and alert ID; `TripStatus` on run, trip and service date.
 
 - [ ] **Step 1: Write the failing tests**, run against a PostGIS container through Testcontainers:
   - `Imported_trips_load_back_unchanged`
@@ -626,7 +627,7 @@ Fade a bus after 2 minutes without an update. With reduced motion set, update po
 
 ### Task 16: Route pages
 
-**Files:** Create `src/GhostBus.Web/History/{DailySummaryBuilder,RouteEndpoints}.cs`, `src/ghostbus-ui/src/routes/{RoutePage,ProblemRoutes,DelayChart}.tsx`; Test `tests/GhostBus.Web.Tests/History/DailySummaryTests.cs`, UI tests alongside
+**Files:** Create the `DailyRouteSummary` entity and its migration, `src/GhostBus.Web/History/{DailySummaryBuilder,RouteEndpoints}.cs`, `src/ghostbus-ui/src/routes/{RoutePage,ProblemRoutes,DelayChart}.tsx`; Test `tests/GhostBus.Web.Tests/History/DailySummaryTests.cs`, UI tests alongside
 
 | Address | Returns |
 |---|---|
@@ -659,7 +660,7 @@ Fade a bus after 2 minutes without an update. With reduced motion set, update po
 - [ ] **Step 4:** From a fresh clone, run `docker compose up --build`. Expected: buses moving within 2 minutes of the containers starting.
 - [ ] **Step 5:** Run `npx playwright test`. Expected: PASS. Add it to CI.
 - [ ] **Step 6: Check smoothness.** With 500 generated buses, record a 30-second browser performance trace. Expected: average of at least 50 frames per second. If not, fix it before continuing.
-- [ ] **Step 7: Check both processor types.** Build the application image for `linux/amd64` and `linux/arm64` in CI. Confirm the chosen PostGIS image supports both, so reviewers on Apple Silicon Macs can run the demo.
+- [ ] **Step 7: Check both processor types.** Build the application image for `linux/amd64` and `linux/arm64` in CI. The database image, `imresamu/postgis`, already supports both; the official one does not.
 - [ ] **Step 8:** Commit `feat: add one-command demo`.
 
 ### Task 18: README and final check
