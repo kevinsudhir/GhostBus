@@ -14,6 +14,7 @@ using GhostBus.Web.Running;
 using GhostBus.Web.Tests.Data;
 using GhostBus.Web.Timetables;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -68,7 +69,7 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
     [Fact]
     public async Task Snapshot_then_updates_have_consecutive_numbers()
     {
-        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200)], [], CancellationToken.None);
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200)], [], [], CancellationToken.None);
         await using var hub = _app.ConnectToHub();
         var updates = Channel.CreateUnbounded<LiveUpdateDto>();
         hub.On<LiveUpdateDto>("update", update => updates.Writer.TryWrite(update));
@@ -88,10 +89,10 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
     [Fact]
     public async Task Starting_a_new_run_skips_a_number_so_browsers_fetch_a_new_picture()
     {
-        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200)], [], CancellationToken.None);
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200)], [], [], CancellationToken.None);
         var before = Live.Snapshot().Seq;
 
-        await Live.BeginAsync(_run, _timetable, [Bus("bus2", 200)], [], CancellationToken.None);
+        await Live.BeginAsync(_run, _timetable, [Bus("bus2", 200)], [], [], CancellationToken.None);
         await PublishAsync([]);
 
         Assert.Equal(before + 2, Live.Snapshot().Seq);
@@ -101,12 +102,13 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
     [Fact]
     public async Task Snapshot_describes_buses_and_leaves_out_ones_that_have_gone()
     {
-        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200), Bus("bus2", 100)], [], CancellationToken.None);
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200), Bus("bus2", 100)], [], [], CancellationToken.None);
         await PublishAsync([Bus("bus1", 500)], removed: ["bus2"]);
 
         var snapshot = Live.Snapshot();
 
         Assert.Equal((Now.ToUnixTimeSeconds(), "recorded", "Leeds"), (snapshot.At, snapshot.Mode, snapshot.City));
+        Assert.Equal([-1.72, 53.73, -1.40, 53.90], snapshot.Bounds);
         var bus = Assert.Single(snapshot.Buses);
         Assert.Equal(("bus1", "r1", "49", "onTime", City.LineId), (bus.Id, bus.RouteId, bus.Route, bus.Status, bus.LineId));
         Assert.Equal(-30, bus.DelaySec!.Value, tolerance: 1.0);
@@ -114,11 +116,37 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Snapshot_includes_each_buss_last_two_minutes_so_it_can_move_straight_away()
+    {
+        BusState[] before = [Bus("bus1", 100, secondsAgo: 130), Bus("bus1", 200, secondsAgo: 60), Bus("bus2", 100, secondsAgo: 30)];
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200, secondsAgo: 60)], before, [], CancellationToken.None);
+        await PublishAsync([Bus("bus1", 300)], removed: ["bus2"]);
+
+        var fixes = Assert.Single(Live.Snapshot().Recent);
+
+        Assert.Equal("bus1", fixes.Key);
+        Assert.Equal([(Now.ToUnixTimeSeconds() - 60, 200.0), (Now.ToUnixTimeSeconds(), 300.0)], fixes.Value.Select(fix => (fix.At, fix.Along!.Value)));
+        Assert.All(fixes.Value, fix => Assert.Equal(City.LineId, fix.LineId));
+    }
+
+    [Fact]
+    public async Task Snapshot_gives_the_time_now_and_not_only_the_time_of_the_last_update()
+    {
+        var time = new InstantTime(Now);
+        var live = new LiveState(_app.Services.GetRequiredService<IHubContext<CityHub>>(), new CityOptions(), new TrackingOptions(), time);
+        await live.PublishAsync(new CityUpdate(Now, [], [], [], [], Healthy), FeedProblem.None, CancellationToken.None);
+
+        await Task.Delay(TimeSpan.FromSeconds(15), time);
+
+        Assert.Equal((Now.ToUnixTimeSeconds(), Now.ToUnixTimeSeconds() + 15), (live.Snapshot().At, live.Snapshot().Now));
+    }
+
+    [Fact]
     public async Task Ghost_alert_includes_its_schedule_and_disappears_when_closed()
     {
         var ghost = new Alert("ghost:1", AlertKind.PossibleGhost, "r1", "49", "No sign of this bus", City.Line.PointAt(0), Now, null,
             AlertOutcome.Open, City.Key, []);
-        await Live.BeginAsync(_run, _timetable, [], [ghost], CancellationToken.None);
+        await Live.BeginAsync(_run, _timetable, [], [], [ghost], CancellationToken.None);
 
         var alert = Assert.Single(Live.Snapshot().Alerts);
         Assert.Equal(("possibleGhost", "open", City.LineId), (alert.Kind, alert.Outcome, alert.Ghost!.LineId));
@@ -136,7 +164,7 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
     [InlineData(FeedProblem.None, false, null, null)]
     public async Task Most_important_problem_is_explained(FeedProblem problem, bool feedPaused, string? pausedOperator, string? expected)
     {
-        await Live.BeginAsync(_run, _timetable, [], [], CancellationToken.None);
+        await Live.BeginAsync(_run, _timetable, [], [], [], CancellationToken.None);
         var health = new HealthState(feedPaused, pausedOperator is null ? [] : new HashSet<string> { pausedOperator });
 
         await Live.PublishAsync(new CityUpdate(Now, [], [], [], [], health), problem, CancellationToken.None);
@@ -170,7 +198,7 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
     [Fact]
     public async Task Bus_detail_has_next_stops_and_a_recent_trail()
     {
-        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 300)], [], CancellationToken.None);
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 300)], [], [], CancellationToken.None);
         await using (var db = new GhostBusDb(_database))
         {
             foreach (var (minutesAgo, along) in new[] { (11, 0.0), (5, 100.0), (0, 300.0) })
@@ -231,6 +259,16 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health")).StatusCode);
     }
 
+    [Fact]
+    public async Task A_first_visit_can_load_every_route_line_at_once()
+    {
+        var client = _app.CreateClient();
+        for (var i = 0; i < 400; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/lines/{City.LineId}")).StatusCode);
+        }
+    }
+
     [Theory]
     [InlineData("Tracking:BunchDistanceMetres", "-1", "BunchDistanceMetres")]
     [InlineData("Tracking:Area:MinLat", "60", "Area")]
@@ -264,9 +302,10 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
     private Task PublishAsync(BusState[] changed, string[]? removed = null, Alert[]? alerts = null) => Live.PublishAsync(
         new CityUpdate(Now, changed, removed ?? [], alerts ?? [], [], Healthy), FeedProblem.None, CancellationToken.None);
 
-    private BusState Bus(string id, double along)
+    private BusState Bus(string id, double along, int secondsAgo = 0)
     {
-        var delay = Now - City.DueAt(along);
-        return new BusState(id, City.Line.PointAt(along), 0, Now, City, along, new DelayCalculator(new TrackingOptions()).StatusFor(delay), delay);
+        var at = Now.AddSeconds(-secondsAgo);
+        var delay = at - City.DueAt(along);
+        return new BusState(id, City.Line.PointAt(along), 0, at, City, along, new DelayCalculator(new TrackingOptions()).StatusFor(delay), delay);
     }
 }

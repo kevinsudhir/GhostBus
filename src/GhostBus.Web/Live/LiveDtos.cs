@@ -20,8 +20,18 @@ public sealed record GhostPathDto(string LineId, double[][] Schedule);
 /// <param name="Alerts">Only alerts that have changed, including ones that have just closed.</param>
 public sealed record LiveUpdateDto(long Seq, long At, BusDto[] Buses, string[] Removed, AlertDto[] Alerts, string? Notice);
 
+/// <summary>One known position of a bus.</summary>
+/// <param name="Along">Metres along the line, or null when the bus was not on a known route.</param>
+public sealed record FixDto(long At, double Lat, double Lon, double? Along, string? LineId);
+
+/// <param name="At">When the last update was made.</param>
+/// <param name="Now">The city's time at this moment. For a recording, this is the recorded time.</param>
 /// <param name="Mode">"live" or "recorded".</param>
-public sealed record LiveSnapshotDto(long Seq, long At, string Mode, string City, BusDto[] Buses, AlertDto[] Alerts, string? Notice);
+/// <param name="Bounds">The area of the city: west, south, east, north.</param>
+/// <param name="Recent">Each bus's positions from the last two minutes, oldest first, so a new page can show movement at once.</param>
+public sealed record LiveSnapshotDto(
+    long Seq, long At, long Now, string Mode, string City, double[] Bounds, BusDto[] Buses, IReadOnlyDictionary<string, FixDto[]> Recent,
+    AlertDto[] Alerts, string? Notice);
 
 /// <param name="Metres">The distance along the line at each point.</param>
 public sealed record LineDto(string Id, double[][] Points, double[] Metres);

@@ -11,7 +11,7 @@ namespace GhostBus.Web.Tests.Running;
 /// <summary>Remembers everything that would have been shown to visitors.</summary>
 internal sealed class RecordingSink(Action<RecordingSink>? onChange = null) : IUpdateSink
 {
-    public List<(RunEntity Run, int Buses, int OpenAlerts)> Begun { get; } = [];
+    public List<(RunEntity Run, int Buses, IReadOnlyCollection<BusState> Recent, int OpenAlerts)> Begun { get; } = [];
 
     public List<CityUpdate> Published { get; } = [];
 
@@ -19,10 +19,11 @@ internal sealed class RecordingSink(Action<RecordingSink>? onChange = null) : IU
         RunEntity run,
         ITimetable timetable,
         IReadOnlyCollection<BusState> buses,
+        IReadOnlyCollection<BusState> recent,
         IReadOnlyCollection<Alert> openAlerts,
         CancellationToken ct)
     {
-        Begun.Add((run, buses.Count, openAlerts.Count));
+        Begun.Add((run, buses.Count, [.. recent], openAlerts.Count));
         onChange?.Invoke(this);
         return Task.CompletedTask;
     }

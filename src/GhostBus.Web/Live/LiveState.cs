@@ -10,14 +10,16 @@ using Microsoft.AspNetCore.SignalR;
 namespace GhostBus.Web.Live;
 
 /// <summary>The city as visitors see it now.</summary>
-public sealed class LiveState(IHubContext<CityHub> hub, CityOptions city, BodsClient? bods = null) : IUpdateSink
+public sealed class LiveState(IHubContext<CityHub> hub, CityOptions city, TrackingOptions tracking, TimeProvider time, BodsClient? bods = null) : IUpdateSink
 {
     private readonly Lock _lock = new();
     private readonly Dictionary<string, BusState> _buses = [];
     private readonly Dictionary<string, AlertDto> _openAlerts = [];
+    private readonly RecentPositions _recent = new();
     private ITimetable? _timetable;
     private string? _notice = "Getting the city ready. This can take a few minutes the first time.";
     private DateTimeOffset _at;
+    private DateTimeOffset _publishedAt;
     private Guid? _runId;
     private long _seq;
 
@@ -25,6 +27,7 @@ public sealed class LiveState(IHubContext<CityHub> hub, CityOptions city, BodsCl
         RunEntity run,
         ITimetable timetable,
         IReadOnlyCollection<BusState> buses,
+        IReadOnlyCollection<BusState> recent,
         IReadOnlyCollection<Alert> openAlerts,
         CancellationToken ct)
     {
@@ -37,6 +40,8 @@ public sealed class LiveState(IHubContext<CityHub> hub, CityOptions city, BodsCl
             _notice = null;
             _buses.Clear();
             _openAlerts.Clear();
+            _recent.Clear();
+            _recent.Add(recent, recent.Count == 0 ? default : recent.Max(bus => bus.RecordedAt));
             Apply(buses, [], [.. openAlerts.Select(ToDto)]);
         }
 
@@ -50,9 +55,12 @@ public sealed class LiveState(IHubContext<CityHub> hub, CityOptions city, BodsCl
         {
             _seq++;
             _at = update.At;
+            _publishedAt = time.GetUtcNow();
             _notice = NoticeFor(problem, update.Health);
             AlertDto[] alerts = [.. update.Alerts.Select(ToDto)];
             Apply(update.Changed, update.Removed, alerts);
+            _recent.Add(update.Changed, update.At);
+            _recent.Remove(update.Removed);
             message = new LiveUpdateDto(
                 _seq, _at.ToUnixTimeSeconds(), [.. update.Changed.Select(bus => bus.ToDto())], [.. update.Removed], alerts, _notice);
 
@@ -70,8 +78,8 @@ public sealed class LiveState(IHubContext<CityHub> hub, CityOptions city, BodsCl
         lock (_lock)
         {
             return new LiveSnapshotDto(
-                _seq, _at.ToUnixTimeSeconds(), bods is null ? "recorded" : "live", city.Name,
-                [.. _buses.Values.Select(bus => bus.ToDto())], [.. _openAlerts.Values], _notice);
+                _seq, _at.ToUnixTimeSeconds(), (_at + SincePublished()).ToUnixTimeSeconds(), bods is null ? "recorded" : "live", city.Name, tracking.Area.ToBounds(),
+                [.. _buses.Values.Select(bus => bus.ToDto())], RecentFixes(), [.. _openAlerts.Values], _notice);
         }
     }
 
@@ -91,6 +99,12 @@ public sealed class LiveState(IHubContext<CityHub> hub, CityOptions city, BodsCl
         _ when health.PausedOperators.Count > 0 => "Ghost bus checks are paused for some operators because of data gaps.",
         _ => null,
     };
+
+    private TimeSpan SincePublished() => _publishedAt == default ? TimeSpan.Zero : time.GetUtcNow() - _publishedAt;
+
+    private Dictionary<string, FixDto[]> RecentFixes() => _recent.All
+        .GroupBy(bus => bus.VehicleId)
+        .ToDictionary(fixes => fixes.Key, fixes => fixes.Select(bus => bus.ToFixDto()).ToArray());
 
     private void Apply(IEnumerable<BusState> changed, IEnumerable<string> removed, IEnumerable<AlertDto> alerts)
     {

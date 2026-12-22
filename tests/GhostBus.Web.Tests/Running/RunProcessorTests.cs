@@ -106,6 +106,7 @@ public sealed class RunProcessorTests(DatabaseFixture server) : IAsyncLifetime
         var begun = Assert.Single(restarted.Begun);
         Assert.True(begun.Buses > 0);
         Assert.True(begun.OpenAlerts > 0);
+        AssertRecentMovement(begun.Recent, restarted.Published[0].At);
     }
 
     [Fact]
@@ -146,8 +147,17 @@ public sealed class RunProcessorTests(DatabaseFixture server) : IAsyncLifetime
 
         await ProcessAsync(await AddRunAsync(visibleFrom), speed: null, sink);
 
-        Assert.True(Assert.Single(sink.Begun).Buses > 0);
+        var begun = Assert.Single(sink.Begun);
+        Assert.True(begun.Buses > 0);
         Assert.Equal(visibleFrom, sink.Published[0].At);
+        AssertRecentMovement(begun.Recent, visibleFrom);
+    }
+
+    private static void AssertRecentMovement(IReadOnlyCollection<BusState> recent, DateTimeOffset firstShown)
+    {
+        Assert.Contains(recent.GroupBy(bus => bus.VehicleId), fixes => fixes.Count() > 1);
+        var lastHidden = firstShown - TimeSpan.FromSeconds(20); // One update earlier
+        Assert.All(recent, bus => Assert.InRange(bus.RecordedAt, lastHidden - RecentPositions.Window, lastHidden));
     }
 
     private async Task<Guid> AddRunAsync(DateTimeOffset? visibleFrom = null)

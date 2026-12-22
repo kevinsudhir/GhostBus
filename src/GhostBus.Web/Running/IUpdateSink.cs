@@ -11,10 +11,12 @@ namespace GhostBus.Web.Running;
 public interface IUpdateSink
 {
     /// <summary>Starts a new picture of the city, replacing any earlier one.</summary>
+    /// <param name="recent">Positions from the two minutes before the first update, oldest first for each bus.</param>
     Task BeginAsync(
         RunEntity run,
         ITimetable timetable,
         IReadOnlyCollection<BusState> buses,
+        IReadOnlyCollection<BusState> recent,
         IReadOnlyCollection<Alert> openAlerts,
         CancellationToken ct);
 

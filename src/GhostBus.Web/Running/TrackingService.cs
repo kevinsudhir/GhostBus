@@ -172,6 +172,7 @@ public sealed partial class TrackingService(
             RunEntity run,
             ITimetable timetable,
             IReadOnlyCollection<BusState> buses,
+            IReadOnlyCollection<BusState> recent,
             IReadOnlyCollection<Alert> openAlerts,
             CancellationToken ct) => Task.CompletedTask;
 

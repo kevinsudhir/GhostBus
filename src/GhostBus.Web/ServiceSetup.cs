@@ -12,6 +12,9 @@ namespace GhostBus.Web;
 internal static class ServiceSetup
 {
     private const int RequestsPerWindow = 100;
+
+    /// <summary>A first visit loads the line of every route in the city. Browsers then keep them for a day.</summary>
+    private const int LineRequestsPerWindow = 1000;
     private static readonly TimeSpan RequestWindow = TimeSpan.FromSeconds(10);
 
     public static void AddSettings(this IServiceCollection services)
@@ -65,11 +68,16 @@ internal static class ServiceSetup
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+                LimitFor(context.Request.Path) is { } limit
                     ? RateLimitPartition.GetFixedWindowLimiter(
-                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                        _ => new FixedWindowRateLimiterOptions { PermitLimit = RequestsPerWindow, Window = RequestWindow })
+                        $"{limit} {context.Connection.RemoteIpAddress}",
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = RequestWindow })
                     : RateLimitPartition.GetNoLimiter(""));
         });
     }
+
+    private static int? LimitFor(PathString path) =>
+        path.StartsWithSegments("/api/lines", StringComparison.OrdinalIgnoreCase) ? LineRequestsPerWindow
+        : path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ? RequestsPerWindow
+        : null;
 }
