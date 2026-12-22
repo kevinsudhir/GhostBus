@@ -21,6 +21,8 @@ public sealed class GhostBusDb(DbContextOptions<GhostBusDb> options) : DbContext
 
     public DbSet<RunEntity> Runs => Set<RunEntity>();
 
+    public DbSet<FeedSnapshotEntity> FeedSnapshots => Set<FeedSnapshotEntity>();
+
     public DbSet<BusPositionEntity> BusPositions => Set<BusPositionEntity>();
 
     public DbSet<TripStatusEntity> TripStatuses => Set<TripStatusEntity>();
@@ -69,6 +71,11 @@ public sealed class GhostBusDb(DbContextOptions<GhostBusDb> options) : DbContext
         modelBuilder.Entity<RunEntity>()
             .HasOne<TimetableVersionEntity>().WithMany().HasForeignKey(run => run.TimetableVersionId).OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<FeedSnapshotEntity>(snapshot =>
+        {
+            snapshot.HasKey(s => new { s.RunId, s.TakenAt });
+            snapshot.HasOne<RunEntity>().WithMany().HasForeignKey(s => s.RunId);
+        });
         modelBuilder.Entity<BusPositionEntity>(position =>
         {
             position.HasKey(p => new { p.RunId, p.VehicleId, p.RecordedAt });

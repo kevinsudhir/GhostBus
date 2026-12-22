@@ -176,7 +176,7 @@ Timetable import ---------------+
 
 **Demo start-up:** the recording is processed once at full speed to fill Replay and the route pages. It then plays at normal speed as the "live" feed. That looping run is cleared each time it restarts.
 
-**Timetable updates:** imported once a night. The new version replaces the old one only after a complete import; if it fails, yesterday's stays in use and a warning is logged.
+**Timetable updates:** imported once a night. The new version replaces the old one only after a complete import; if it fails, yesterday's stays in use and a warning is logged. The new timetable takes effect at 04:00, when each service day begins.
 
 **Time:** stored in UTC and shown in UK time. Timetables may list times such as 25:10 for services after midnight, and clock changes must be handled.
 

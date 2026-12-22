@@ -21,7 +21,6 @@ public sealed record CityUpdate(
 public sealed class CityTracker
 {
     private readonly TrackingOptions _options;
-    private readonly CurrentTimetable _timetable;
     private readonly PositionFilter _filter;
     private readonly TripMatcher _matcher;
     private readonly DelayCalculator _delays;
@@ -37,22 +36,18 @@ public sealed class CityTracker
     public CityTracker(ITimetable timetable, TrackingOptions options)
     {
         _options = options;
-        _timetable = new CurrentTimetable(timetable);
         _filter = new PositionFilter(options);
-        _matcher = new TripMatcher(_timetable, options);
+        _matcher = new TripMatcher(timetable, options);
         _delays = new DelayCalculator(options);
         _lateness = new LatenessDetector(options);
         _bunching = new BunchingDetector(options);
-        _feedHealth = new FeedHealth(_timetable, options);
-        _ghosts = new GhostDetector(_timetable, options);
+        _feedHealth = new FeedHealth(timetable, options);
+        _ghosts = new GhostDetector(timetable, options);
     }
 
     public IReadOnlyCollection<BusState> Buses => _buses.Values;
 
     public IReadOnlyCollection<Alert> OpenAlerts => _openAlerts.Values;
-
-    /// <summary>Switches to a newer timetable without disturbing trips that are already running.</summary>
-    public void UseTimetable(ITimetable timetable) => _timetable.Replace(timetable);
 
     public CityUpdate Process(FeedSnapshot snapshot)
     {
@@ -107,23 +102,5 @@ public sealed class CityTracker
         var silent = _buses.Values.Where(bus => now - bus.RecordedAt > _options.RemoveAfter).Select(bus => bus.VehicleId).ToList();
         silent.ForEach(vehicleId => _buses.Remove(vehicleId));
         return silent;
-    }
-
-    /// <summary>
-    /// Lets the timetable change overnight. Trip IDs can change with it, and buses may go on reporting old
-    /// ones for a while, so the previous timetable is still used to look trips up.
-    /// </summary>
-    private sealed class CurrentTimetable(ITimetable current) : ITimetable
-    {
-        private ITimetable _current = current;
-        private ITimetable? _previous;
-
-        public void Replace(ITimetable timetable) => (_previous, _current) = (_current, timetable);
-
-        public TripPlan? Find(string tripId, DateOnly? serviceDate, DateTimeOffset now) =>
-            _current.Find(tripId, serviceDate, now) ?? _previous?.Find(tripId, serviceDate, now);
-
-        public IReadOnlyList<TripPlan> StartingBetween(DateTimeOffset from, DateTimeOffset until) =>
-            _current.StartingBetween(from, until);
     }
 }

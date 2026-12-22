@@ -16,4 +16,8 @@
     <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="GhostBus.Web.Tests" />
+  </ItemGroup>
+
 </Project>

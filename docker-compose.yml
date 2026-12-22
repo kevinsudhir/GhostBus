@@ -6,7 +6,9 @@ services:
       POSTGRES_DB: ghostbus
       POSTGRES_USER: ghostbus
       POSTGRES_PASSWORD: local-only
-    command: ["postgres", "-c", "shared_buffers=128MB"]
+    # Not waiting for the disk makes saving much faster. A crash could lose the last fraction of a second,
+    # but never leaves a half-saved update.
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "synchronous_commit=off"]
     mem_limit: 512m
     ports:
       - "127.0.0.1:5432:5432" # Reachable from this computer only.

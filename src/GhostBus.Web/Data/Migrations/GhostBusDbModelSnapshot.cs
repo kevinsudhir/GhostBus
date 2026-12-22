@@ -127,6 +127,22 @@ namespace GhostBus.Web.Data.Migrations
                     b.ToTable("BusPositions");
                 });
 
+            modelBuilder.Entity("GhostBus.Web.Data.FeedSnapshotEntity", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("TakenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("RunId", "TakenAt");
+
+                    b.ToTable("FeedSnapshots");
+                });
+
             modelBuilder.Entity("GhostBus.Web.Data.RouteEntity", b =>
                 {
                     b.Property<int>("VersionId")
@@ -184,7 +200,7 @@ namespace GhostBus.Web.Data.Migrations
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("TimetableVersionId")
+                    b.Property<int?>("TimetableVersionId")
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("VisibleFrom")
@@ -353,6 +369,15 @@ namespace GhostBus.Web.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("GhostBus.Web.Data.FeedSnapshotEntity", b =>
+                {
+                    b.HasOne("GhostBus.Web.Data.RunEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("GhostBus.Web.Data.RouteEntity", b =>
                 {
                     b.HasOne("GhostBus.Web.Data.TimetableVersionEntity", null)
@@ -376,8 +401,7 @@ namespace GhostBus.Web.Data.Migrations
                     b.HasOne("GhostBus.Web.Data.TimetableVersionEntity", null)
                         .WithMany()
                         .HasForeignKey("TimetableVersionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("GhostBus.Web.Data.StopEntity", b =>

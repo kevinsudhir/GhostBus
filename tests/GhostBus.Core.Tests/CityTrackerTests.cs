@@ -135,28 +135,6 @@ public class CityTrackerTests
         Assert.Equal("ghost:2026-12-09:north-1", Assert.Single(tracker.OpenAlerts).Id);
     }
 
-    [Fact]
-    public void Overnight_timetable_change_keeps_running_trips()
-    {
-        // The new timetable describes the same journeys under new IDs, but buses still report the old ones.
-        var renamed = new InMemoryTimetable(Trips.Select(trip => trip with { Key = trip.Key with { TripId = $"new-{trip.Key.TripId}" } }));
-        var tracker = NewTracker();
-        var updates = new List<CityUpdate>();
-        foreach (var snapshot in Record())
-        {
-            if (snapshot.TakenAt == At("08:25"))
-            {
-                tracker.UseTimetable(renamed);
-            }
-
-            updates.Add(tracker.Process(snapshot));
-        }
-
-        Assert.Empty(updates.SelectMany(update => update.Alerts));
-        Assert.DoesNotContain(updates.SelectMany(update => update.Changed), bus => bus.Status == BusStatus.NotMatched);
-        Assert.Equal(20, updates.Sum(update => update.Checks.Count));
-    }
-
     private static IEnumerable<FeedSnapshot> Record(params TripScript[] scripts) =>
         SyntheticRecording.Create(Trips, scripts, From, To, TimeSpan.FromSeconds(20));
 

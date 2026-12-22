@@ -59,21 +59,22 @@ public sealed class TimetableStore(GhostBusDb db, TimeProvider time)
     public async Task<LoadedTimetable?> LoadAsync(DateOnly serviceDate, CancellationToken ct)
     {
         var version = await db.TimetableVersions.AsNoTracking().SingleOrDefaultAsync(v => v.IsActive, ct);
-        if (version is null)
-        {
-            return null;
-        }
+        return version is null ? null : new LoadedTimetable(version.Id, await LoadVersionAsync(version.Id, serviceDate, ct));
+    }
 
-        var routes = await db.Routes.AsNoTracking().Where(r => r.VersionId == version.Id).ToDictionaryAsync(r => r.RouteId, ct);
-        var stops = await db.Stops.AsNoTracking().Where(s => s.VersionId == version.Id).ToDictionaryAsync(s => s.StopId, ct);
-        var lines = (await db.RouteLines.AsNoTracking().Where(l => l.VersionId == version.Id).ToListAsync(ct))
+    /// <summary>Loads the timetable that a run used, which may no longer be the active one.</summary>
+    public async Task<ITimetable> LoadVersionAsync(int versionId, DateOnly serviceDate, CancellationToken ct)
+    {
+        var routes = await db.Routes.AsNoTracking().Where(r => r.VersionId == versionId).ToDictionaryAsync(r => r.RouteId, ct);
+        var stops = await db.Stops.AsNoTracking().Where(s => s.VersionId == versionId).ToDictionaryAsync(s => s.StopId, ct);
+        var lines = (await db.RouteLines.AsNoTracking().Where(l => l.VersionId == versionId).ToListAsync(ct))
             .ToDictionary(line => line.LineId, line => line.Path.ToRouteLine());
-        var calls = await LoadTripStopsAsync(version.Id, ct);
+        var calls = await LoadTripStopsAsync(versionId, ct);
 
         DateOnly[] wanted = [serviceDate.AddDays(-1), serviceDate, serviceDate.AddDays(1)];
         var (earliestEnd, latestStart) = (ServiceTime.ToUtc(serviceDate, -EarlierBy), ServiceTime.ToUtc(serviceDate, LaterBy));
         var plans = new List<TripPlan>();
-        await foreach (var trip in db.Trips.AsNoTracking().Where(t => t.VersionId == version.Id).AsAsyncEnumerable().WithCancellation(ct))
+        await foreach (var trip in db.Trips.AsNoTracking().Where(t => t.VersionId == versionId).AsAsyncEnumerable().WithCancellation(ct))
         {
             var route = routes[trip.RouteId];
             var (start, end) = (calls[trip.TripId][0].DueSeconds, calls[trip.TripId][^1].DueSeconds);
@@ -87,7 +88,7 @@ public sealed class TimetableStore(GhostBusDb db, TimeProvider time)
                 trip.StartsInCity)));
         }
 
-        return new LoadedTimetable(version.Id, new InMemoryTimetable(plans));
+        return new InMemoryTimetable(plans);
     }
 
     private async Task<Dictionary<string, List<TripStopEntity>>> LoadTripStopsAsync(int versionId, CancellationToken ct)

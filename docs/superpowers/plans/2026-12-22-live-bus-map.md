@@ -428,7 +428,6 @@ public sealed record CityUpdate(DateTimeOffset At, IReadOnlyList<BusState> Chang
     IReadOnlyList<Alert> Alerts, IReadOnlyList<TripCheck> Checks, HealthState Health);
 public sealed class CityTracker(ITimetable timetable, TrackingOptions options) {
     public CityUpdate Process(FeedSnapshot snapshot);
-    public void UseTimetable(ITimetable timetable);
     public IReadOnlyCollection<BusState> Buses { get; }
     public IReadOnlyCollection<Alert> OpenAlerts { get; }
 }
@@ -446,7 +445,6 @@ public static class SyntheticRecording {
   - `Processing_the_same_recording_twice_gives_identical_alerts`
   - `Repeated_snapshot_changes_nothing`
   - `Silent_bus_is_removed_after_five_minutes`
-  - `Overnight_timetable_change_keeps_running_trips`
 - [ ] **Step 2:** Run `dotnet test`. Expected: FAIL.
 - [ ] **Step 3:** Implement, processing in the order filter → match → lateness → health → detectors.
 - [ ] **Step 4:** Run `dotnet test`. Expected: PASS.
@@ -489,7 +487,10 @@ Entities: `TimetableVersion`, `Route`, `Trip`, `TripStop`, `Stop`, `RouteLine` (
 ```csharp
 public interface IPositionSource { IAsyncEnumerable<FeedResult> ReadAsync(CancellationToken ct); }
 public sealed class RecordingPositionSource(string path, double? speed, TimeSpan warmUp, TimeProvider time) : IPositionSource; // null speed = no waiting
-public interface IUpdateSink { Task PublishAsync(CityUpdate update, FeedProblem problem, CancellationToken ct); }
+public interface IUpdateSink {
+    Task BeginAsync(RunEntity run, IReadOnlyCollection<BusState> buses, IReadOnlyCollection<Alert> openAlerts, CancellationToken ct); // a new picture, replacing any earlier one
+    Task PublishAsync(CityUpdate update, FeedProblem problem, CancellationToken ct);
+}
 public sealed class RunProcessor { public Task RunAsync(Guid runId, IPositionSource source, IUpdateSink sink, CancellationToken ct); }
 ```
 
@@ -502,7 +503,7 @@ public sealed class RunProcessor { public Task RunAsync(Guid runId, IPositionSou
   - `Failed_requests_wait_longer_each_time`: 20, 40, 80, then at most 120 seconds, each producing a snapshot with `Succeeded` false.
   - `Positions_older_than_seven_days_are_deleted_but_summaries_and_replay_runs_stay`
 - [ ] **Step 2:** Run `dotnet test`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Save each update in one transaction before publishing it. To restart, feed the last 3 hours of stored positions through a new `CityTracker` without publishing, then close any stored open alert it did not recreate as `Unclear`. Start a new `Live` run at 03:00 UK time each day.
+- [ ] **Step 3: Implement.** Save each update in one transaction before publishing it. To restart, feed the last 3 hours of stored positions through a new `CityTracker` without publishing, then close any stored open alert it did not recreate as `Unclear`. Start a new `Live` run at 04:00 UK time each day, after the 03:30 timetable update.
 - [ ] **Step 4:** Run `dotnet test`. Expected: PASS.
 - [ ] **Step 5:** Commit `feat: process live and recorded runs`.
 

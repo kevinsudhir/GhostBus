@@ -32,7 +32,18 @@ public sealed class RunEntity
 
     public DateTimeOffset? CompletedAt { get; set; }
 
-    public required int TimetableVersionId { get; set; }
+    /// <summary>Null once the run's detailed positions have been deleted, so its timetable can go too.</summary>
+    public int? TimetableVersionId { get; set; }
+}
+
+/// <summary>One request for data. Records gaps, which matter as much as positions when a run is rebuilt.</summary>
+public sealed class FeedSnapshotEntity
+{
+    public required Guid RunId { get; set; }
+
+    public required DateTimeOffset TakenAt { get; set; }
+
+    public required bool Succeeded { get; set; }
 }
 
 public sealed class BusPositionEntity
