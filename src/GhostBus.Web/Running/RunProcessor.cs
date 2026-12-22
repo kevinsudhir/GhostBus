@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using GhostBus.Core;
 using GhostBus.Core.Detection;
 using GhostBus.Core.Recording;
+using GhostBus.Core.Timetables;
 using GhostBus.Core.Tracking;
 using GhostBus.Web.Collection;
 using GhostBus.Web.Data;
@@ -21,7 +23,7 @@ public sealed partial class RunProcessor(
 
     public async Task RunAsync(Guid runId, IPositionSource source, IUpdateSink sink, CancellationToken ct)
     {
-        var (run, tracker, processedUntil) = await RestoreAsync(runId, ct);
+        var (run, timetable, tracker, processedUntil) = await RestoreAsync(runId, ct);
         var hasBegun = false;
         await foreach (var (snapshot, problem) in source.ReadAsync(ct))
         {
@@ -30,8 +32,11 @@ public sealed partial class RunProcessor(
                 continue;
             }
 
+            var startedAt = Stopwatch.GetTimestamp();
             var update = tracker.Process(snapshot);
             await SaveAsync(runId, snapshot, update, ct);
+            GhostBusMetrics.SnapshotTime.Record(Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+            LogProcessed(runId, snapshot.TakenAt, update.Changed.Count, update.Alerts.Count);
             if (update.At < run.VisibleFrom)
             {
                 continue;
@@ -39,7 +44,7 @@ public sealed partial class RunProcessor(
 
             if (!hasBegun)
             {
-                await sink.BeginAsync(run, tracker.Buses, tracker.OpenAlerts, ct);
+                await sink.BeginAsync(run, timetable, tracker.Buses, tracker.OpenAlerts, ct);
                 hasBegun = true;
             }
 
@@ -51,17 +56,19 @@ public sealed partial class RunProcessor(
     }
 
     /// <summary>Rebuilds the tracker by giving it the most recent stored positions again.</summary>
-    private async Task<(RunEntity Run, CityTracker Tracker, DateTimeOffset? ProcessedUntil)> RestoreAsync(Guid runId, CancellationToken ct)
+    private async Task<(RunEntity Run, ITimetable Timetable, CityTracker Tracker, DateTimeOffset? ProcessedUntil)> RestoreAsync(
+        Guid runId, CancellationToken ct)
     {
         await using var db = await databases.CreateDbContextAsync(ct);
         var run = await db.Runs.AsNoTracking().SingleAsync(r => r.Id == runId, ct);
         var versionId = run.TimetableVersionId ?? throw new InvalidOperationException($"The timetable for run {runId} has been deleted.");
-        var tracker = new CityTracker(await new TimetableStore(db, time).LoadVersionAsync(versionId, run.ServiceDate, ct), options);
+        var timetable = await new TimetableStore(db, time).LoadVersionAsync(versionId, run.ServiceDate, ct);
+        var tracker = new CityTracker(timetable, options);
 
         var processedUntil = await db.FeedSnapshots.Where(s => s.RunId == runId).MaxAsync(s => (DateTimeOffset?)s.TakenAt, ct);
         if (processedUntil is not { } last)
         {
-            return (run, tracker, null);
+            return (run, timetable, tracker, null);
         }
 
         var from = last - RestoreWindow;
@@ -81,7 +88,7 @@ public sealed partial class RunProcessor(
 
         await CloseForgottenAlertsAsync(db, runId, tracker, last, ct);
         LogRestored(runId, tracker.Buses.Count, tracker.OpenAlerts.Count);
-        return (run, tracker, last);
+        return (run, timetable, tracker, last);
     }
 
     /// <summary>An alert that the rebuilt tracker does not know about would otherwise stay open for ever.</summary>
@@ -176,6 +183,9 @@ public sealed partial class RunProcessor(
     private static RawPosition ToRawPosition(BusPositionEntity position) => new(
         position.VehicleId, position.Location.ToGeoPoint(), position.Bearing, position.RecordedAt,
         position.ReportedTripId, position.ReportedServiceDate);
+
+    [LoggerMessage(LogLevel.Debug, "Run {RunId} processed {SnapshotAt}: {Buses} buses moved, {Alerts} alerts changed")]
+    private partial void LogProcessed(Guid runId, DateTimeOffset snapshotAt, int buses, int alerts);
 
     [LoggerMessage(LogLevel.Information, "Restored run {RunId} with {Buses} buses and {Alerts} open alerts")]
     private partial void LogRestored(Guid runId, int buses, int alerts);

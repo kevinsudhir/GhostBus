@@ -110,7 +110,7 @@ public sealed class TrackingServiceTests(DatabaseFixture server) : IAsyncLifetim
         var demo = new DemoOptions { RecordingPath = _data.RecordingPath, TimetablePath = _data.TimetablePath, WarmUp = DemoData.WarmUp };
         var service = new TrackingService(
             factory, new RunProcessor(factory, new TrackingOptions(), _time, NullLogger<RunProcessor>.Instance), sink,
-            bods: null, demo, new TrackingOptions(), _time, NullLogger<TrackingService>.Instance);
+            demo, new TrackingOptions(), _time, NullLogger<TrackingService>.Instance);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RunAsync(stop.Token));
 

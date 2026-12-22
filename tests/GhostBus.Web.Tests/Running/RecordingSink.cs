@@ -1,5 +1,6 @@
 using GhostBus.Core;
 using GhostBus.Core.Detection;
+using GhostBus.Core.Timetables;
 using GhostBus.Core.Tracking;
 using GhostBus.Web.Collection;
 using GhostBus.Web.Data;
@@ -15,7 +16,11 @@ internal sealed class RecordingSink(Action<RecordingSink>? onChange = null) : IU
     public List<CityUpdate> Published { get; } = [];
 
     public Task BeginAsync(
-        RunEntity run, IReadOnlyCollection<BusState> buses, IReadOnlyCollection<Alert> openAlerts, CancellationToken ct)
+        RunEntity run,
+        ITimetable timetable,
+        IReadOnlyCollection<BusState> buses,
+        IReadOnlyCollection<Alert> openAlerts,
+        CancellationToken ct)
     {
         Begun.Add((run, buses.Count, openAlerts.Count));
         onChange?.Invoke(this);

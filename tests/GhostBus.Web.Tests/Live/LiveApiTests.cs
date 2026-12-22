@@ -1,0 +1,272 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Threading.Channels;
+using GhostBus.Core;
+using GhostBus.Core.Detection;
+using GhostBus.Core.Recording;
+using GhostBus.Core.Tests.Timetables;
+using GhostBus.Core.Timetables;
+using GhostBus.Core.Tracking;
+using GhostBus.Web.Collection;
+using GhostBus.Web.Data;
+using GhostBus.Web.Live;
+using GhostBus.Web.Running;
+using GhostBus.Web.Tests.Data;
+using GhostBus.Web.Timetables;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace GhostBus.Web.Tests.Live;
+
+[Collection(SharedDatabase.Name)]
+public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
+{
+    private static readonly DateOnly Date = new(2026, 12, 23);
+    private static readonly DateTimeOffset Now = new(2026, 12, 23, 8, 4, 0, TimeSpan.Zero);
+    private static readonly HealthState Healthy = new(false, new HashSet<string>());
+
+    private readonly GtfsZip _zip = new();
+    private DbContextOptions<GhostBusDb> _database = null!;
+    private TestApp _app = null!;
+    private ITimetable _timetable = null!;
+    private RunEntity _run = null!;
+
+    private LiveState Live => _app.Services.GetRequiredService<LiveState>();
+
+    private TripPlan City => _timetable.Find("city", Date, Now)!;
+
+    public async Task InitializeAsync()
+    {
+        _database = await server.CreateDatabaseAsync();
+        await using var db = new GhostBusDb(_database);
+        var store = new TimetableStore(db, TimeProvider.System);
+        await store.ImportAsync(_zip.Path, new TrackingOptions().Area, Date, Date, CancellationToken.None);
+        (var version, _timetable) = (await store.LoadAsync(Date, CancellationToken.None))!;
+        _run = new RunEntity
+        {
+            Id = Guid.NewGuid(),
+            Kind = RunKind.DemoLoop,
+            ServiceDate = Date,
+            StartedAt = Now,
+            VisibleFrom = Now,
+            TimetableVersionId = version,
+        };
+        db.Runs.Add(_run);
+        await db.SaveChangesAsync();
+        _app = new TestApp(_database);
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        _zip.Dispose();
+    }
+
+    [Fact]
+    public async Task Snapshot_then_updates_have_consecutive_numbers()
+    {
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200)], [], CancellationToken.None);
+        await using var hub = _app.ConnectToHub();
+        var updates = Channel.CreateUnbounded<LiveUpdateDto>();
+        hub.On<LiveUpdateDto>("update", update => updates.Writer.TryWrite(update));
+        await hub.StartAsync();
+
+        var snapshot = await hub.InvokeAsync<LiveSnapshotDto>("GetSnapshot");
+        await PublishAsync([Bus("bus1", 300)]);
+        await PublishAsync([]);
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var (first, second) = (await updates.Reader.ReadAsync(timeout.Token), await updates.Reader.ReadAsync(timeout.Token));
+        Assert.Equal([snapshot.Seq + 1, snapshot.Seq + 2], new[] { first.Seq, second.Seq });
+        Assert.Equal(["bus1"], first.Buses.Select(bus => bus.Id));
+        Assert.Empty(second.Buses);
+    }
+
+    [Fact]
+    public async Task Starting_a_new_run_skips_a_number_so_browsers_fetch_a_new_picture()
+    {
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200)], [], CancellationToken.None);
+        var before = Live.Snapshot().Seq;
+
+        await Live.BeginAsync(_run, _timetable, [Bus("bus2", 200)], [], CancellationToken.None);
+        await PublishAsync([]);
+
+        Assert.Equal(before + 2, Live.Snapshot().Seq);
+        Assert.Equal(["bus2"], Live.Snapshot().Buses.Select(bus => bus.Id));
+    }
+
+    [Fact]
+    public async Task Snapshot_describes_buses_and_leaves_out_ones_that_have_gone()
+    {
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200), Bus("bus2", 100)], [], CancellationToken.None);
+        await PublishAsync([Bus("bus1", 500)], removed: ["bus2"]);
+
+        var snapshot = Live.Snapshot();
+
+        Assert.Equal((Now.ToUnixTimeSeconds(), "recorded", "Leeds"), (snapshot.At, snapshot.Mode, snapshot.City));
+        var bus = Assert.Single(snapshot.Buses);
+        Assert.Equal(("bus1", "r1", "49", "onTime", City.LineId), (bus.Id, bus.RouteId, bus.Route, bus.Status, bus.LineId));
+        Assert.Equal(-30, bus.DelaySec!.Value, tolerance: 1.0);
+        Assert.Equal(City.Line.PointAt(500).Lat, bus.Lat);
+    }
+
+    [Fact]
+    public async Task Ghost_alert_includes_its_schedule_and_disappears_when_closed()
+    {
+        var ghost = new Alert("ghost:1", AlertKind.PossibleGhost, "r1", "49", "No sign of this bus", City.Line.PointAt(0), Now, null,
+            AlertOutcome.Open, City.Key, []);
+        await Live.BeginAsync(_run, _timetable, [], [ghost], CancellationToken.None);
+
+        var alert = Assert.Single(Live.Snapshot().Alerts);
+        Assert.Equal(("possibleGhost", "open", City.LineId), (alert.Kind, alert.Outcome, alert.Ghost!.LineId));
+        Assert.Equal([City.Start.ToUnixTimeSeconds(), 0], alert.Ghost.Schedule[0]);
+        Assert.Equal(3, alert.Ghost.Schedule.Length);
+
+        await PublishAsync([], alerts: [ghost.Close(AlertOutcome.StartedLate, Now)]);
+        Assert.Empty(Live.Snapshot().Alerts);
+    }
+
+    [Theory]
+    [InlineData(FeedProblem.KeyRejected, true, "op1", "The bus data key was not accepted. Check BODS_API_KEY.")]
+    [InlineData(FeedProblem.Unavailable, true, "op1", "Live data has stopped arriving. Ghost bus checks are paused.")]
+    [InlineData(FeedProblem.None, false, "op1", "Ghost bus checks are paused for some operators because of data gaps.")]
+    [InlineData(FeedProblem.None, false, null, null)]
+    public async Task Most_important_problem_is_explained(FeedProblem problem, bool feedPaused, string? pausedOperator, string? expected)
+    {
+        await Live.BeginAsync(_run, _timetable, [], [], CancellationToken.None);
+        var health = new HealthState(feedPaused, pausedOperator is null ? [] : new HashSet<string> { pausedOperator });
+
+        await Live.PublishAsync(new CityUpdate(Now, [], [], [], [], health), problem, CancellationToken.None);
+
+        Assert.Equal(expected, Live.Snapshot().Notice);
+    }
+
+    [Theory]
+    [InlineData("", "recorded")]
+    [InlineData("a-key", "live")]
+    public async Task Before_the_first_data_the_mode_is_known_and_visitors_are_asked_to_wait(string key, string mode)
+    {
+        await using var app = new TestApp(_database, ("BODS_API_KEY", key));
+
+        var snapshot = app.Services.GetRequiredService<LiveState>().Snapshot();
+
+        Assert.Equal((mode, "Getting the city ready. This can take a few minutes the first time."), (snapshot.Mode, snapshot.Notice));
+    }
+
+    [Fact]
+    public async Task Line_has_points_and_distances_and_can_be_cached()
+    {
+        var response = await _app.CreateClient().GetAsync($"/api/lines/{City.LineId}");
+
+        var line = await response.Content.ReadFromJsonAsync<LineDto>();
+        Assert.Equal([-1.55, 53.8], line!.Points[0]); // Longitude first, as map libraries expect
+        Assert.Equal(City.Line.CumulativeMetres, line.Metres);
+        Assert.Equal(TimeSpan.FromDays(1), response.Headers.CacheControl!.MaxAge);
+    }
+
+    [Fact]
+    public async Task Bus_detail_has_next_stops_and_a_recent_trail()
+    {
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 300)], [], CancellationToken.None);
+        await using (var db = new GhostBusDb(_database))
+        {
+            foreach (var (minutesAgo, along) in new[] { (11, 0.0), (5, 100.0), (0, 300.0) })
+            {
+                var bus = Bus("bus1", along) with { RecordedAt = Now.AddMinutes(-minutesAgo) };
+                var snapshot = new FeedSnapshot(bus.RecordedAt, true, [new RawPosition("bus1", bus.Point, null, bus.RecordedAt, "city", Date)]);
+                await BusPositionWriter.WriteAsync(db, _run.Id, snapshot, [bus], CancellationToken.None);
+            }
+        }
+
+        var detail = await _app.CreateClient().GetFromJsonAsync<BusDetailDto>("/api/buses/bus1");
+
+        Assert.Equal(("bus1", "North Road"), (detail!.Bus.Id, detail.Headsign));
+        Assert.Equal(["Mid Street, stop B", "North Road"], detail.NextStops.Select(stop => stop.Name));
+        Assert.Equal(City.End.ToUnixTimeSeconds(), detail.NextStops[^1].Due);
+        Assert.Equal(2, detail.Trail.Length); // Ten minutes only
+        Assert.Equal(-1.55, detail.Trail[0][0]);
+    }
+
+    [Theory]
+    [InlineData("/api/buses/unknown")]
+    [InlineData("/api/lines/unknown")]
+    [InlineData("/api/nothing-here")]
+    public async Task Unknown_things_return_404_with_problem_details(string address)
+    {
+        var response = await _app.CreateClient().GetAsync(address);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(404, (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Status);
+    }
+
+    [Fact]
+    public async Task Unexpected_error_returns_problem_details_without_internal_details()
+    {
+        await using (var db = new GhostBusDb(_database))
+        {
+            await db.Database.ExecuteSqlRawAsync("DROP TABLE \"RouteLines\"");
+        }
+
+        var response = await _app.CreateClient().GetAsync("/api/lines/anything");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("\"status\":500", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("RouteLines", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Too_many_requests_returns_429()
+    {
+        var client = _app.CreateClient();
+        for (var i = 0; i < 100; i++)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/buses/unknown")).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.GetAsync("/api/buses/unknown")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Tracking:BunchDistanceMetres", "-1", "BunchDistanceMetres")]
+    [InlineData("Tracking:Area:MinLat", "60", "Area")]
+    [InlineData("City:TimetableRegion", "", "TimetableRegion")]
+    public async Task Invalid_settings_stop_the_application_with_a_clear_message(string key, string value, string expected)
+    {
+        await using var app = new TestApp(_database, (key, value));
+
+        var error = Assert.Throws<OptionsValidationException>(() => app.CreateClient());
+
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Settings_can_be_changed_without_changing_code()
+    {
+        await using var app = new TestApp(_database, ("Tracking:LateAfter", "00:07:00"), ("City:Name", "Bristol"));
+
+        Assert.Equal(TimeSpan.FromMinutes(7), app.Services.GetRequiredService<TrackingOptions>().LateAfter);
+        Assert.Equal("Bristol", app.Services.GetRequiredService<LiveState>().Snapshot().City);
+    }
+
+    [Fact]
+    public async Task Api_is_documented()
+    {
+        var document = await _app.CreateClient().GetStringAsync("/openapi/v1.json");
+
+        Assert.Contains("/api/buses/{id}", document, StringComparison.Ordinal);
+    }
+
+    private Task PublishAsync(BusState[] changed, string[]? removed = null, Alert[]? alerts = null) => Live.PublishAsync(
+        new CityUpdate(Now, changed, removed ?? [], alerts ?? [], [], Healthy), FeedProblem.None, CancellationToken.None);
+
+    private BusState Bus(string id, double along)
+    {
+        var delay = Now - City.DueAt(along);
+        return new BusState(id, City.Line.PointAt(along), 0, Now, City, along, new DelayCalculator(new TrackingOptions()).StatusFor(delay), delay);
+    }
+}

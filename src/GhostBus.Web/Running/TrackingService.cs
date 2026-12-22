@@ -1,6 +1,7 @@
 using GhostBus.Core;
 using GhostBus.Core.Detection;
 using GhostBus.Core.Recording;
+using GhostBus.Core.Timetables;
 using GhostBus.Core.Tracking;
 using GhostBus.Web.Collection;
 using GhostBus.Web.Data;
@@ -14,11 +15,11 @@ public sealed partial class TrackingService(
     IDbContextFactory<GhostBusDb> databases,
     RunProcessor processor,
     IUpdateSink sink,
-    BodsClient? bods,
     DemoOptions demo,
     TrackingOptions tracking,
     TimeProvider time,
-    ILogger<TrackingService> logger) : BackgroundService
+    ILogger<TrackingService> logger,
+    BodsClient? bods = null) : BackgroundService
 {
     private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan TimetablePollInterval = TimeSpan.FromSeconds(5);
@@ -168,7 +169,11 @@ public sealed partial class TrackingService(
     private sealed class HiddenSink : IUpdateSink
     {
         public Task BeginAsync(
-            RunEntity run, IReadOnlyCollection<BusState> buses, IReadOnlyCollection<Alert> openAlerts, CancellationToken ct) => Task.CompletedTask;
+            RunEntity run,
+            ITimetable timetable,
+            IReadOnlyCollection<BusState> buses,
+            IReadOnlyCollection<Alert> openAlerts,
+            CancellationToken ct) => Task.CompletedTask;
 
         public Task PublishAsync(CityUpdate update, FeedProblem problem, CancellationToken ct) => Task.CompletedTask;
     }

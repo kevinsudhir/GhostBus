@@ -488,7 +488,7 @@ Entities: `TimetableVersion`, `Route`, `Trip`, `TripStop`, `Stop`, `RouteLine` (
 public interface IPositionSource { IAsyncEnumerable<FeedResult> ReadAsync(CancellationToken ct); }
 public sealed class RecordingPositionSource(string path, double? speed, TimeSpan warmUp, TimeProvider time) : IPositionSource; // null speed = no waiting
 public interface IUpdateSink {
-    Task BeginAsync(RunEntity run, IReadOnlyCollection<BusState> buses, IReadOnlyCollection<Alert> openAlerts, CancellationToken ct); // a new picture, replacing any earlier one
+    Task BeginAsync(RunEntity run, ITimetable timetable, IReadOnlyCollection<BusState> buses, IReadOnlyCollection<Alert> openAlerts, CancellationToken ct); // a new picture, replacing any earlier one
     Task PublishAsync(CityUpdate update, FeedProblem problem, CancellationToken ct);
 }
 public sealed class RunProcessor { public Task RunAsync(Guid runId, IPositionSource source, IUpdateSink sink, CancellationToken ct); }
@@ -536,6 +536,7 @@ Notices, in exact words:
 - Key rejected: `The bus data key was not accepted. Check BODS_API_KEY.`
 - Feed paused: `Live data has stopped arriving. Ghost bus checks are paused.`
 - Operators paused: `Ghost bus checks are paused for some operators because of data gaps.`
+- Before the first data: `Getting the city ready. This can take a few minutes the first time.`
 
 - [ ] **Step 1: Write the failing tests**
   - `Snapshot_then_updates_have_consecutive_numbers`
