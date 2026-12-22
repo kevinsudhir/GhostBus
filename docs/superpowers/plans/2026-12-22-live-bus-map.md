@@ -110,7 +110,7 @@ public sealed class RouteLine {
 }
 ```
 
-- [ ] **Step 1:** Run `git init`, create the solution with the Core and Core.Tests projects, and add .NET build, test, format check (`dotnet format --verify-no-changes`) and a coverage report to CI for pushes and pull requests. Turn on the recommended .NET analyzers, and add Dependabot for NuGet, npm and GitHub Actions.
+- [ ] **Step 1:** Run `git init`, create the solution with the Core and Core.Tests projects, and add .NET build, test, format check (`dotnet format --verify-no-changes`) and a coverage report to CI for pushes and pull requests. Turn on the recommended .NET analyzers, and add Dependabot for NuGet and GitHub Actions. npm is added in Task 13, once the UI exists.
 - [ ] **Step 2: Write the failing tests**
 
 ```csharp
@@ -133,7 +133,7 @@ public void Repeated_street_uses_the_point_that_continues_the_journey(double? pr
 Also `Core_does_not_reference_web_or_database_packages`: the Core assembly references nothing starting with `Microsoft.AspNetCore`, `Microsoft.EntityFrameworkCore` or `Npgsql`.
 
 - [ ] **Step 3:** Run `dotnet test`. Expected: FAIL, types missing.
-- [ ] **Step 4: Implement.** Use haversine distance with radius 6,371,000 m. `Nearest` considers every segment whose offset is within 50 m of the best offset. With no previous value it returns the lowest `AlongMetres`; otherwise it returns the smallest `AlongMetres` that is at least `previousAlong - 200`, falling back to the best offset.
+- [ ] **Step 4: Implement.** Use haversine distance with radius 6,371,000 m. `Nearest` finds each separate pass of the line near the point: the places where the line stops approaching and starts moving away, within 50 m of the best offset, keeping only the closest of any within 200 m of each other along the line. With no previous value it returns the lowest `AlongMetres`; otherwise it returns the smallest `AlongMetres` that is at least `previousAlong - 200`, falling back to the best offset.
 - [ ] **Step 5:** Run `dotnet test`. Expected: PASS.
 - [ ] **Step 6:** Commit `feat: add solution and route geometry`.
 
@@ -545,7 +545,7 @@ Notices, in exact words:
 
 ### Task 13: The moving map
 
-**Files:** Create the Vite app in `src/ghostbus-ui`, with `src/shared/types.ts`, `src/map/{lines,motion,BusMap,busLayers}.ts(x)`, `src/live/{liveStore,LivePage}.ts(x)`; Test `src/map/motion.test.ts`, `src/live/liveStore.test.ts`. Modify CI to run the UI checks.
+**Files:** Create the Vite app in `src/ghostbus-ui`, with `src/shared/types.ts`, `src/map/{lines,motion,BusMap,busLayers}.ts(x)`, `src/live/{liveStore,LivePage}.ts(x)`; Test `src/map/motion.test.ts`, `src/live/liveStore.test.ts`. Modify CI to run the UI checks, and Dependabot to cover npm.
 
 **Produces:**
 ```ts

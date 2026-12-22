@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GhostBus.Core/GhostBus.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GhostBus.Core.Tests/GhostBus.Core.Tests.csproj" />
+  </Folder>
+</Solution>
