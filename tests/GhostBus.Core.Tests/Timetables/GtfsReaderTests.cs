@@ -15,8 +15,12 @@ public class GtfsReaderTests
 
     [Fact]
     public void Keeps_only_trips_with_a_stop_in_the_city() =>
-        Assert.Equal(["boxing", "city", "city-later", "through"],
+        Assert.Equal(["boxing", "city", "city-later", "school", "through"],
             ReadWeek().Trips.Select(trip => trip.Key.TripId).Distinct().Order());
+
+    [Fact]
+    public void Trams_and_coaches_are_left_out() => // They never appear in the bus feed, so each would look like a ghost.
+        Assert.DoesNotContain(ReadWeek().Trips, trip => trip.RouteId is "tram" or "coach");
 
     [Fact]
     public void Reads_the_details_of_a_trip()
@@ -70,7 +74,7 @@ public class GtfsReaderTests
 
         var trips = GtfsReader.Read(zip.Path, Leeds, Monday, Monday).Trips;
 
-        Assert.Equal(3, trips.Count);
+        Assert.Equal(4, trips.Count);
         Assert.All(trips, trip => Assert.Equal(Monday, trip.Key.ServiceDate));
     }
 
@@ -206,7 +210,7 @@ public class GtfsReaderTests
 
         using var archive = ZipFile.OpenRead(trimmed);
         var text = string.Concat(archive.Entries.Select(ReadText));
-        Assert.All(["outside", "out2", "X9", "op2", "unused"],
+        Assert.All(["outside", "out2", "X9", "op2", "unused", "tram-trip", "Blue Line"],
             unrelated => Assert.DoesNotContain(unrelated, text, StringComparison.Ordinal));
         Assert.Contains("\"Mid Street, stop B\"", text, StringComparison.Ordinal);
     }

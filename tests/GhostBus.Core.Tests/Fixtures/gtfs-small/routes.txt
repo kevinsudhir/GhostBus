@@ -2,3 +2,6 @@ route_id,agency_id,route_short_name,route_long_name,route_type
 r1,op1,49,,3
 r2,op2,X9,,3
 r3,op1,,Coast Link,3
+tram,op1,Blue Line,,0
+coach,op1,C1,,200
+school-bus,op1,S1,,712

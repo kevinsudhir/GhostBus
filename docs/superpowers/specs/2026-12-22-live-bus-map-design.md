@@ -77,7 +77,9 @@ Updated 12 seconds ago
 - About half of raw records can be duplicates (2026 research paper using this feed).
 - In a September 2024 test, up to 50% of records in one download had no trip ID, and up to 20% across a day after removing duplicates. Many gaps were at the start or end of routes.
 
-**City:** Leeds. **[call]** The area is a configuration setting, so another city can be used.
+**City:** Leeds, chosen after comparing it with Manchester and Birmingham (see `docs/data-check.md`). The area is a configuration setting, so another city can be used.
+
+**Buses only:** trams and long-distance coaches are left out of the timetable, because they are not in the live bus feed.
 
 **Two ways to run**
 
@@ -96,7 +98,7 @@ Before building features, collect one hour of Leeds data and that day's timetabl
 | Timetable download | Available for a region, or small enough to filter from the national file |
 | Terms of use | Recorded data may be included in a public repository |
 
-If Leeds fails the matching check, try two other cities before changing the design. If recordings may not be shared, include a script that makes one with the user's own key, plus a small generated recording for the demo and tests.
+Leeds, Manchester and Birmingham were compared, and Leeds was chosen. If recordings may not be shared, include a script that makes one with the user's own key, plus a small generated recording for the demo and tests.
 
 The project owner registers for the BODS key personally. The key is kept out of the repository.
 

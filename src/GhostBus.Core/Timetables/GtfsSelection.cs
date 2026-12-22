@@ -6,7 +6,7 @@ namespace GhostBus.Core.Timetables;
 internal sealed record GtfsTrip(
     string TripId, string RouteId, string ServiceId, string Headsign, int Direction, string ShapeId, IReadOnlyList<DateOnly> Dates);
 
-/// <summary>Finds the trips that run on the wanted dates and call at least once in the city.</summary>
+/// <summary>Finds the bus trips that run on the wanted dates and call at least once in the city.</summary>
 internal static class GtfsSelection
 {
     private static readonly string[] Weekdays =
@@ -16,6 +16,7 @@ internal static class GtfsSelection
     {
         var serviceDates = ReadServiceDates(archive, from, to);
         var tripsInCity = FindTripsCallingInCity(archive, area);
+        var otherRoutes = FindRoutesThatAreNotBuses(archive);
         var selected = new Dictionary<string, GtfsTrip>();
 
         using var trips = GtfsTable.Open(archive, "trips.txt");
@@ -24,7 +25,9 @@ internal static class GtfsSelection
         while (trips.Read())
         {
             var id = trips.Text(tripId);
-            if (tripsInCity.Contains(id) && serviceDates.TryGetValue(trips.Text(serviceId), out var dates))
+            if (tripsInCity.Contains(id)
+                && !otherRoutes.Contains(trips.Text(routeId))
+                && serviceDates.TryGetValue(trips.Text(serviceId), out var dates))
             {
                 selected[id] = new GtfsTrip(id, trips.Text(routeId), trips.Text(serviceId), trips.Text(headsign),
                     trips.Text(direction) == "1" ? 1 : 0, trips.Text(shapeId), [.. dates]);
@@ -32,6 +35,28 @@ internal static class GtfsSelection
         }
 
         return selected;
+    }
+
+    /// <summary>
+    /// Timetables also list trams, ferries and long-distance coaches. They are not in the live bus feed,
+    /// so every one of them would look like a missing bus.
+    /// </summary>
+    private static HashSet<string> FindRoutesThatAreNotBuses(ZipArchive archive)
+    {
+        var found = new HashSet<string>();
+
+        using var routes = GtfsTable.Open(archive, "routes.txt");
+        var (routeId, type) = (routes.Required("route_id"), routes.Required("route_type"));
+        while (routes.Read())
+        {
+            // 3 is a bus. The extended types from 700 to 716 are kinds of bus, such as school buses.
+            if (routes.Integer(type) is not (3 or (>= 700 and <= 716)))
+            {
+                found.Add(routes.Text(routeId));
+            }
+        }
+
+        return found;
     }
 
     /// <summary>

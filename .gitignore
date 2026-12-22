@@ -487,3 +487,4 @@ $RECYCLE.BIN/
 node_modules/
 coverage/
 *.recording.jsonl.gz
+data/raw/

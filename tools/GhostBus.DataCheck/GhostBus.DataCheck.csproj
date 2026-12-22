@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>GhostBus.DataCheck</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GhostBus.Core\GhostBus.Core.csproj" />
+    <ProjectReference Include="..\..\src\GhostBus.Web\GhostBus.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GhostBus.Web.Tests" />
+  </ItemGroup>
+
+</Project>

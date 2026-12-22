@@ -230,7 +230,7 @@ public enum FeedProblem { None, KeyRejected, Unavailable, BadResponse }
 public sealed record FeedResult(FeedSnapshot Snapshot, FeedProblem Problem);
 public sealed class BodsClient(HttpClient http, string apiKey) {
     public Task<FeedResult> GetPositionsAsync(CityArea area, DateTimeOffset now, CancellationToken ct);
-    public Task DownloadTimetableAsync(string targetZip, CancellationToken ct);
+    public Task DownloadTimetableAsync(string region, string targetZip, CancellationToken ct);   // Leeds is in "yorkshire"
 }
 ```
 
@@ -259,7 +259,7 @@ public sealed class BodsClient(HttpClient http, string apiKey) {
 | Timetable download size and import time | Import finishes within 10 minutes |
 | Terms allow sharing recordings publicly | Yes, or use the generated recording from Task 9 |
 
-- [ ] **Step 7: Decide.** If Leeds passes, continue. If matching fails, repeat Step 6 for Nottingham, then Bristol. If all three fail, stop and return to the design with the owner.
+- [ ] **Step 7: Decide.** Compare Leeds, Manchester and Birmingham over the same period and choose the best. If all three fail, stop and return to the design with the owner. **Result: Leeds; see `docs/data-check.md`.**
 - [ ] **Step 8:** Commit `feat: add data check` without the key or raw recordings.
 
 ---
