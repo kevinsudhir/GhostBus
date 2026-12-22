@@ -145,7 +145,10 @@ Also `Core_does_not_reference_web_or_database_packages`: the Core assembly refer
 
 **Produces:**
 ```csharp
-public static class ServiceTime { public static DateTimeOffset ToUtc(DateOnly serviceDate, TimeSpan timetableTime); }
+public static class ServiceTime {
+    public static DateTimeOffset ToUtc(DateOnly serviceDate, TimeSpan timetableTime);
+    public static bool TryParse(string? text, out TimeSpan time);     // H:MM:SS, hours may exceed 23
+}
 public readonly record struct TripKey(string TripId, DateOnly ServiceDate);
 public sealed record StopCall(string StopId, string Name, GeoPoint Location, DateTimeOffset Due, double AlongMetres);
 public sealed record TripPlan(TripKey Key, string RouteId, string RouteName, string OperatorId, int Direction,
@@ -157,7 +160,7 @@ public sealed record TripPlan(TripKey Key, string RouteId, string RouteName, str
 }
 public interface ITimetable {
     TripPlan? Find(string tripId, DateOnly? serviceDate, DateTimeOffset now);
-    IReadOnlyList<TripPlan> StartingBetween(DateTimeOffset from, DateTimeOffset to); // from inclusive, to exclusive
+    IReadOnlyList<TripPlan> StartingBetween(DateTimeOffset from, DateTimeOffset until); // from inclusive, until exclusive
 }
 ```
 
