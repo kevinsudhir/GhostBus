@@ -293,6 +293,7 @@ public sealed class TripMatcher(ITimetable timetable, TrackingOptions options) {
 | `FadeAfter` | 2 min | `FeedPauseAfter` | 2 min |
 | `RemoveAfter` | 5 min | `OperatorWindow` | 30 min |
 | `OperatorMinShare` | 0.5 | `OperatorMinTrips` | 4 |
+| `AtTerminusMetres` | 100 | | |
 
 - [ ] **Step 1: Write the failing tests**
   - Filter: one test per `FilterResult`. A jump of 5 km in 20 seconds is `ImpossibleJump`; 200 m in 20 seconds is accepted.
