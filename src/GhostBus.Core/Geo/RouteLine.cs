@@ -6,8 +6,11 @@ public sealed class RouteLine
     /// <summary>Passes this much further away than the closest one are still considered.</summary>
     private const double OffsetToleranceMetres = 50;
 
-    /// <summary>GPS noise can make a bus appear to move back by up to this much.</summary>
-    private const double BackwardsToleranceMetres = 200;
+    /// <summary>GPS noise often makes a bus appear to move back by up to this much.</summary>
+    private const double UsualNoiseMetres = 50;
+
+    /// <summary>The furthest back a bus is allowed to move when nothing ahead fits.</summary>
+    private const double MostNoiseMetres = 200;
 
     /// <summary>Matches closer together than this belong to the same pass along a street.</summary>
     private const double SamePassMetres = 200;
@@ -43,16 +46,40 @@ public sealed class RouteLine
     /// </summary>
     public LineMatch Nearest(GeoPoint point, double? previousAlong = null)
     {
-        var passes = FindPasses(point);
+        var passes = PassesNear(point);
         if (previousAlong is not { } previous)
         {
             return passes.MinBy(pass => pass.AlongMetres);
         }
 
-        var ahead = passes.Where(pass => pass.AlongMetres >= previous - BackwardsToleranceMetres).ToList();
-        return ahead.Count > 0
-            ? ahead.MinBy(pass => pass.AlongMetres)
+        var ahead = passes.Where(pass => pass.AlongMetres >= previous - UsualNoiseMetres).ToList();
+        if (ahead.Count > 0)
+        {
+            return ahead.MinBy(pass => pass.AlongMetres);
+        }
+
+        var justBehind = passes.Where(pass => pass.AlongMetres >= previous - MostNoiseMetres).ToList();
+        return justBehind.Count > 0
+            ? justBehind.MaxBy(pass => pass.AlongMetres)
             : passes.MinBy(pass => pass.OffsetMetres);
+    }
+
+    /// <summary>
+    /// Finds where a bus could be, given how far along it was and how far it can have travelled since.
+    /// Returns null when no part of the line within <paramref name="maxOffset"/> fits.
+    /// </summary>
+    public LineMatch? Continue(GeoPoint point, double previousAlong, double maxAdvance, double maxOffset)
+    {
+        var reachable = FindPasses(point, maxOffset)
+            .Where(pass => pass.AlongMetres >= previousAlong - UsualNoiseMetres && pass.AlongMetres <= previousAlong + maxAdvance)
+            .ToList();
+        if (reachable.Count == 0)
+        {
+            return null;
+        }
+
+        var limit = reachable.Min(pass => pass.OffsetMetres) + OffsetToleranceMetres;
+        return reachable.Where(pass => pass.OffsetMetres <= limit).MinBy(pass => pass.AlongMetres);
     }
 
     /// <summary>The position a given distance along the line, kept within its two ends.</summary>
@@ -75,13 +102,19 @@ public sealed class RouteLine
     }
 
     /// <summary>One match for each separate time the line passes close to the point.</summary>
-    private List<LineMatch> FindPasses(GeoPoint point)
+    public IReadOnlyList<LineMatch> PassesNear(GeoPoint point)
     {
         var closest = FindClosestApproaches(point);
-        var limit = closest.Min(match => match.OffsetMetres) + OffsetToleranceMetres;
+        return SeparatePasses(closest, closest.Min(match => match.OffsetMetres) + OffsetToleranceMetres);
+    }
 
+    private List<LineMatch> FindPasses(GeoPoint point, double maxOffset) =>
+        SeparatePasses(FindClosestApproaches(point), maxOffset);
+
+    private static List<LineMatch> SeparatePasses(List<LineMatch> closest, double maxOffset)
+    {
         var passes = new List<LineMatch>();
-        foreach (var match in closest.Where(match => match.OffsetMetres <= limit).OrderBy(match => match.OffsetMetres))
+        foreach (var match in closest.Where(match => match.OffsetMetres <= maxOffset).OrderBy(match => match.OffsetMetres))
         {
             if (passes.TrueForAll(pass => Math.Abs(pass.AlongMetres - match.AlongMetres) >= SamePassMetres))
             {

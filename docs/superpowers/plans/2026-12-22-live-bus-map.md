@@ -107,6 +107,8 @@ public sealed class RouteLine {
     public double LengthMetres { get; }
     public LineMatch Nearest(GeoPoint point, double? previousAlong = null);
     public GeoPoint PointAt(double alongMetres);           // clamped to the ends
+    public IReadOnlyList<LineMatch> PassesNear(GeoPoint point);
+    public LineMatch? Continue(GeoPoint point, double previousAlong, double maxAdvance, double maxOffset); // added in Task 6
 }
 ```
 
@@ -133,7 +135,7 @@ public void Repeated_street_uses_the_point_that_continues_the_journey(double? pr
 Also `Core_does_not_reference_web_or_database_packages`: the Core assembly references nothing starting with `Microsoft.AspNetCore`, `Microsoft.EntityFrameworkCore` or `Npgsql`.
 
 - [ ] **Step 3:** Run `dotnet test`. Expected: FAIL, types missing.
-- [ ] **Step 4: Implement.** Use haversine distance with radius 6,371,000 m. `Nearest` finds each separate pass of the line near the point: the places where the line stops approaching and starts moving away, within 50 m of the best offset, keeping only the closest of any within 200 m of each other along the line. With no previous value it returns the lowest `AlongMetres`; otherwise it returns the smallest `AlongMetres` that is at least `previousAlong - 200`, falling back to the best offset.
+- [ ] **Step 4: Implement.** Use haversine distance with radius 6,371,000 m. `Nearest` finds each separate pass of the line near the point: the places where the line stops approaching and starts moving away, within 50 m of the best offset, keeping only the closest of any within 200 m of each other along the line. With no previous value it returns the lowest `AlongMetres`; otherwise it returns the smallest `AlongMetres` that is at least `previousAlong - 50`, then the largest that is at least `previousAlong - 200`, then the best offset.
 - [ ] **Step 5:** Run `dotnet test`. Expected: PASS.
 - [ ] **Step 6:** Commit `feat: add solution and route geometry`.
 

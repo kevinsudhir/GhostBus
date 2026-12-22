@@ -54,6 +54,16 @@ public class RouteLineTests
     public void Repeated_street_uses_the_point_that_continues_the_journey(double? previous, double expected) =>
         Assert.Equal(expected, new RouteLine([A, B, A]).Nearest(Mid, previous).AlongMetres, tolerance: 2.0);
 
+    [Theory] // The turning point is at 1,112 m, so this place is passed at 924 m and again at 1,300 m.
+    [InlineData(1000.0, 1300)] // 76 m back is too far for GPS noise, so the bus has turned round.
+    [InlineData(960.0, 924)] // 36 m back is ordinary GPS noise.
+    public void Bus_near_a_turning_point_moves_on_unless_it_only_wobbled(double previous, double expected)
+    {
+        var line = new RouteLine([A, B, A]);
+
+        Assert.Equal(expected, line.Nearest(line.PointAt(1300), previous).AlongMetres, tolerance: 2.0);
+    }
+
     [Theory] // Real route lines have a point every few metres.
     [InlineData(null)]
     [InlineData(500.0)]
