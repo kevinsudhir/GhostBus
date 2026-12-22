@@ -1,0 +1,7 @@
+stop_id,stop_name,stop_lat,stop_lon
+s1,City Square,53.800,-1.550
+s2,"Mid Street, stop B",53.805,-1.550
+s3,North Road,53.810,-1.550
+south,South Village,53.700,-1.550
+out1,Far Town,54.200,-1.550
+out2,Farther Town,54.210,-1.550

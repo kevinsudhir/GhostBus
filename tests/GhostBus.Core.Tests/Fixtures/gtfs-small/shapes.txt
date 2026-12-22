@@ -1,0 +1,9 @@
+shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence
+line-a,53.810,-1.550,3
+line-a,53.800,-1.550,1
+line-a,53.805,-1.550,2
+line-b,53.800,-1.550,1
+line-b,53.805,-1.550,2
+line-b,53.810,-1.550,3
+unused,54.200,-1.550,1
+unused,54.210,-1.550,2

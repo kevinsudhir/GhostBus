@@ -1,0 +1,16 @@
+trip_id,arrival_time,departure_time,stop_id,stop_sequence
+city,08:10:00,08:10:00,s3,30
+city,07:55:00,08:00:00,s1,10
+city,,,s2,20
+city-later,09:00:00,09:00:00,s1,1
+city-later,09:10:00,09:12:00,s3,2
+outside,08:00:00,08:00:00,out1,1
+outside,08:10:00,08:10:00,out2,2
+through,07:30:00,07:30:00,south,1
+through,08:00:00,08:02:00,s1,2
+through,09:00:00,09:00:00,out1,3
+one-stop,08:00:00,08:00:00,s1,1
+backwards-time,08:00:00,08:00:00,s1,1
+backwards-time,07:00:00,07:00:00,s3,2
+boxing,10:00:00,10:00:00,s3,1
+boxing,10:15:00,10:15:00,s1,2
