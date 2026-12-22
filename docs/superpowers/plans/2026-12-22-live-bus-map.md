@@ -519,7 +519,8 @@ public sealed record AlertDto(string Id, string Kind, string RouteId, string Rou
     long RaisedAt, long? ClosedAt, string Outcome, string[] BusIds, GhostPathDto? Ghost);
 public sealed record GhostPathDto(string LineId, double[][] Schedule);          // [unix seconds, metres along] per stop
 public sealed record LiveUpdateDto(long Seq, long At, BusDto[] Buses, string[] Removed, AlertDto[] Alerts, string? Notice);
-public sealed record LiveSnapshotDto(long Seq, long At, string Mode, string City, BusDto[] Buses, AlertDto[] Alerts, string? Notice);
+public sealed record LiveSnapshotDto(long Seq, long At, long Now, string Mode, string City, double[] Bounds, BusDto[] Buses, IReadOnlyDictionary<string, FixDto[]> Recent, AlertDto[] Alerts, string? Notice);
+public sealed record FixDto(long At, double Lat, double Lon, double? Along, string? LineId);
 public sealed record LineDto(string Id, double[][] Points, double[] Metres);     // points are [lon, lat]
 public sealed record BusDetailDto(BusDto Bus, string? Headsign, NextStopDto[] NextStops, double[][] Trail);
 public sealed record NextStopDto(string Name, long Due);
@@ -547,7 +548,7 @@ Notices, in exact words:
   - `Unknown_bus_returns_404`, with a Problem Details body.
   - `Unexpected_error_returns_problem_details_without_internal_details`
   - `Invalid_settings_stop_the_application_with_a_clear_message`, using a negative bunching distance.
-  - `Too_many_requests_returns_429`: more than 100 API requests in 10 seconds from one address.
+  - `Too_many_requests_returns_429`: more than 100 API requests in 10 seconds from one address. Route lines have their own limit of 1,000, because a first visit needs about 190.
 - [ ] **Step 2:** Run `dotnet test`. Expected: FAIL.
 - [ ] **Step 3:** Implement `LiveState` as the `IUpdateSink`. Turn on response compression, rate limiting, OpenAPI at `/openapi/v1.json`, structured logging and the metrics listed under Engineering Standards.
 - [ ] **Step 4:** Run `dotnet test`. Expected: PASS.
@@ -561,7 +562,7 @@ Notices, in exact words:
 ```ts
 export type Fix = { at: number; lat: number; lon: number; along: number | null; lineId: string | null };
 export function pointAlong(line: Line, metres: number): { lat: number; lon: number; bearing: number };
-export function positionAt(fixes: Fix[], time: number, line: Line | null): { lat: number; lon: number; bearing: number | null } | null;
+export function positionAt(fixes: Fix[], time: number, lineOf: (id: string) => Line | undefined): { lat: number; lon: number; bearing: number | null } | null;
 export function ghostAt(ghost: GhostPath, time: number, line: Line): { lat: number; lon: number } | null;
 export function applyUpdate(state: LiveState, update: LiveUpdate): LiveState | "resync";
 ```
@@ -574,7 +575,7 @@ export function applyUpdate(state: LiveState, update: LiveUpdate): LiveState | "
   - `applyUpdate`: an already-seen number is ignored, and a skipped number returns `"resync"`.
   - The store resyncs after reconnecting, and when the page becomes visible after more than 60 seconds hidden.
 - [ ] **Step 2:** Run `npm test -- --run`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Draw at 30 seconds behind the server's time, estimated from each update's `at`. Animate one GeoJSON source for buses and one for ghosts with `requestAnimationFrame`. Show buses as follows:
+- [ ] **Step 3: Implement.** Draw at 60 seconds behind the server's time, estimated from each update's `at`. Move one GeoJSON source for buses and one for ghosts 15 times a second. Show buses as follows:
 
 | Status | Colour | Shape |
 |---|---|---|

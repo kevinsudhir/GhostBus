@@ -1,0 +1,90 @@
+/* Leeds City Transport ran dark green and cream buses. The heading is a destination blind. */
+:root {
+  --land: #0b1a14;
+  --panel: #10241c;
+  --cream: #f4e9c8;
+  --quiet: #a9bbae;
+  --blind: #050a08;
+  color-scheme: dark;
+  font-family: 'Cabin Variable', 'Gill Sans', sans-serif;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--cream);
+  background: var(--land);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 2px;
+}
+
+.live {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.blind {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  padding: 0.4rem 0.9rem 0.5rem;
+  background: var(--blind);
+  border: 2px solid var(--panel);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.blind h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1.05;
+}
+
+.blind p {
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.notice {
+  position: absolute;
+  bottom: 3rem;
+  left: 1rem;
+  max-width: min(26rem, calc(100% - 5rem));
+  padding: 0.6rem 0.9rem;
+  background: var(--panel);
+  border-radius: 4px;
+}
+
+.notice:empty {
+  display: none;
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  color: var(--quiet);
+  background: rgb(5 10 8 / 75%);
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib a {
+  color: var(--cream);
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-group {
+  background: var(--cream);
+}

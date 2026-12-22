@@ -36,3 +36,28 @@ jobs:
           name: dotnet-coverage
           path: coverage/**/coverage.cobertura.xml
           if-no-files-found: error
+
+  ui:
+    name: UI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/ghostbus-ui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ghostbus-ui/package.json
+          cache: npm
+          cache-dependency-path: src/ghostbus-ui/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Check formatting
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test -- --run
+      - name: Build
+        run: npm run build

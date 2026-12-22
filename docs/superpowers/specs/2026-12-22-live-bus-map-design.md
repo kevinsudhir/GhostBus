@@ -147,7 +147,7 @@ The wording is always "possible ghost" or "no sign of bus", never "cancelled".
 
 ## 9. Smooth movement
 
-Positions arrive in steps, so the browser shows buses about 30 seconds behind and moves them steadily between the last two known points. Matched buses follow the route line instead of cutting across buildings. If an update is late, a bus stops at its last known point; it is never moved on a guess.
+Positions arrive in steps, so the browser shows buses about 60 seconds behind and moves them steadily between the last two known points. Matched buses follow the route line instead of cutting across buildings. If an update is late, a bus stops at its last known point; it is never moved on a guess. (30 seconds was planned, but in a real recording 35% of movement had not arrived by then. After 60 seconds only 0.4% was missing.)
 
 Target: 500 moving buses at 50 or more frames per second on an ordinary laptop.
 

@@ -1,0 +1,63 @@
+// What the server sends. Times are Unix seconds, and points are [longitude, latitude].
+
+export type BusStatus = 'notMatched' | 'offRoute' | 'early' | 'onTime' | 'late' | 'veryLate';
+export type AlertKind = 'possibleGhost' | 'bunching' | 'veryLate';
+export type AlertOutcome = 'open' | 'resolved' | 'startedLate' | 'unclear' | 'noSignOfBus';
+
+/** One known position of a bus. `along` is metres along its line, or null when it is not on a known route. */
+export type Fix = { at: number; lat: number; lon: number; along: number | null; lineId: string | null };
+
+export type Bus = Fix & {
+  id: string;
+  bearing: number | null;
+  routeId: string | null;
+  route: string | null;
+  status: BusStatus;
+  delaySec: number | null;
+};
+
+/** Where a missing bus should be: for each stop, the time it is due and its distance along the line in metres. */
+export type GhostPath = { lineId: string; schedule: [due: number, metres: number][] };
+
+export type Alert = {
+  id: string;
+  kind: AlertKind;
+  routeId: string;
+  route: string;
+  message: string;
+  lat: number;
+  lon: number;
+  raisedAt: number;
+  closedAt: number | null;
+  outcome: AlertOutcome;
+  busIds: string[];
+  ghost: GhostPath | null;
+};
+
+export type LiveUpdate = {
+  seq: number;
+  at: number;
+  buses: Bus[];
+  removed: string[];
+  alerts: Alert[];
+  notice: string | null;
+};
+
+/** The south-west corner, then the north-east corner. */
+export type Bounds = [west: number, south: number, east: number, north: number];
+
+export type LiveSnapshot = {
+  seq: number;
+  at: number;
+  now: number;
+  mode: 'live' | 'recorded';
+  city: string;
+  bounds: Bounds;
+  buses: Bus[];
+  recent: Record<string, Fix[]>;
+  alerts: Alert[];
+  notice: string | null;
+};
+
+/** The path of a route, with the distance along it at each point. */
+export type Line = { id: string; points: [lon: number, lat: number][]; metres: number[] };
