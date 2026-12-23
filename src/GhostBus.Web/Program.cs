@@ -19,6 +19,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseResponseCompression();
 app.UseRateLimiter();
+app.UseUserInterface();
 
 app.MapHealthChecks("/health");
 app.MapOpenApi();
@@ -27,6 +28,8 @@ var api = app.MapGroup("/api");
 api.MapLiveEndpoints();
 api.MapReplayEndpoints();
 api.MapRouteEndpoints();
+api.MapFallback(() => TypedResults.NotFound()); // Otherwise a wrong address would be answered with a page.
+app.MapUserInterface();
 
 await using (var db = await app.Services.GetRequiredService<IDbContextFactory<GhostBusDb>>().CreateDbContextAsync())
 {

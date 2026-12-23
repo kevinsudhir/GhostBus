@@ -1,4 +1,17 @@
 services:
+  app:
+    build: .
+    environment:
+      ConnectionStrings__GhostBus: Host=database;Database=ghostbus;Username=ghostbus;Password=local-only
+      BODS_API_KEY: ${BODS_API_KEY:-} # Empty plays the demo recording.
+    depends_on:
+      database:
+        condition: service_healthy
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
   database:
     # The official PostGIS image has no ARM64 version, so this one is used to support newer Macs too.
     image: imresamu/postgis:17-3.5-alpine
@@ -15,10 +28,12 @@ services:
     volumes:
       - database:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "ghostbus"]
+      # Using the network address skips the temporary server that PostgreSQL runs while it sets itself up.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ghostbus"]
       interval: 5s
       timeout: 3s
       retries: 20
+    restart: unless-stopped
 
 volumes:
   database:

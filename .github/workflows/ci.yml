@@ -61,3 +61,47 @@ jobs:
         run: npm test -- --run
       - name: Build
         run: npm run build
+
+  demo:
+    name: Demo in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/ghostbus-ui/package.json
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+      - name: Start the demo
+        run: docker compose up --build --detach
+      - name: Install the browser
+        working-directory: tests/e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Wait until it answers
+        run: curl --fail --silent --show-error --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+      - name: Test
+        working-directory: tests/e2e
+        run: npm run format:check && npm test
+      - name: Show logs
+        if: failure()
+        run: docker compose logs
+      - name: Upload the browser trace
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-trace
+          path: tests/e2e/results
+
+  image:
+    name: Image for ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        run: docker buildx build --platform ${{ matrix.platform }} .

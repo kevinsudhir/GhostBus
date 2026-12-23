@@ -1,0 +1,12 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+.git
+.superpowers
+.claude
+data/raw
+docs
+tests
+tools
+.env

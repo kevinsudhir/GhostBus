@@ -51,7 +51,7 @@ describe('status', () => {
     ['live', 'Live'],
   ] as const)('%s mode is labelled', (mode, label) => {
     open(connected(aCity({ mode })));
-    expect(screen.getByRole('banner').textContent).toContain(label);
+    expect(screen.getByText(label)).toBeDefined();
   });
 
   test('shows how old the data is', () => {

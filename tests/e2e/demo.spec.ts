@@ -1,0 +1,50 @@
+import { expect, type Page, test } from '@playwright/test';
+
+// The street map comes from an outside service. Without it, only the buses can change between two pictures.
+test.beforeEach(({ page }) => page.route('**/tiles.openfreemap.org/**', (route) => route.abort()));
+
+const map = (page: Page) => page.locator('.map');
+
+test('the demo opens, buses move, and alerts and the replay work', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await test.step('at least 50 buses are shown', async () => {
+    await page.goto('/');
+    await expect(page.getByText('Recorded data')).toBeVisible();
+    await expect
+      .poll(async () => Number.parseInt((await page.locator('.status').textContent()) ?? '', 10), { timeout: 90_000 })
+      .toBeGreaterThanOrEqual(50);
+  });
+
+  await test.step('they move', async () => {
+    await page.waitForTimeout(5_000); // Route lines finish loading.
+    const before = await map(page).screenshot();
+    await page.waitForTimeout(10_000);
+    expect((await map(page).screenshot()).equals(before)).toBe(false);
+  });
+
+  await test.step('an alert explains itself', async () => {
+    const alert = page.getByRole('list', { name: 'Alerts' }).getByRole('button').first();
+    await alert.click();
+    await expect(alert).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.reason')).toBeVisible();
+  });
+
+  await test.step('the replay plays at 60 times the speed', async () => {
+    await page.getByRole('link', { name: 'Replay' }).click();
+    const time = page.getByRole('slider', { name: 'Time' });
+    await expect(time).toBeVisible({ timeout: 90_000 });
+    await page.getByText('60×').click();
+    const start = Number(await time.inputValue());
+    await expect.poll(async () => Number(await time.inputValue()) - start, { timeout: 30_000 }).toBeGreaterThan(180);
+  });
+
+  await test.step('a route shows its day', async () => {
+    await page.getByRole('link', { name: 'Routes' }).click();
+    await page.getByRole('row').getByRole('link').first().click();
+    await expect(page.getByRole('heading', { name: 'Delay through the day' })).toBeVisible();
+  });
+
+  expect(errors).toEqual([]);
+});
