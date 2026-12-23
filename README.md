@@ -80,6 +80,7 @@ It never says "cancelled", because the data cannot show that. The code is in [`G
 | [Recordings go through the live code](docs/decisions/004-recordings-use-the-live-code.md) | The demo shows what the code does today |
 | [Two projects instead of four](docs/decisions/005-two-projects.md) | Rules in one, the outside world in the other |
 | [Buses are drawn a minute behind](docs/decisions/006-drawn-a-minute-behind.md) | Measured: 0.4% of movement is missing, instead of 35% at 30 seconds |
+| [PostgreSQL instead of SQL Server](docs/decisions/007-postgresql.md) | Small enough for a laptop, and runs on ARM computers |
 
 ## Tests
 
