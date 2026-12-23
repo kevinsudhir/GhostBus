@@ -15,15 +15,24 @@ public sealed class DatabaseFixture : IAsyncLifetime
         .WithCommand("-c", "fsync=off", "-c", "full_page_writes=off", "-c", "synchronous_commit=off")
         .Build();
 
+    // Kept open for every test. Docker Desktop on Windows is sometimes slow to accept a new connection.
+    private NpgsqlConnection _admin = null!;
+
     public async Task InitializeAsync()
     {
         await _server.StartAsync();
+        _admin = new NpgsqlConnection(ConnectionTo("postgres", pooling: false));
+        await _admin.OpenAsync();
         await RunAsync($"CREATE DATABASE {Template}");
         await using var db = new GhostBusDb(OptionsFor(Template, pooling: false));
         await db.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => _server.DisposeAsync().AsTask();
+    public async Task DisposeAsync()
+    {
+        await _admin.DisposeAsync();
+        await _server.DisposeAsync();
+    }
 
     /// <summary>Creates an empty database with the application's tables, by copying one that is ready.</summary>
     public async Task<DbContextOptions<GhostBusDb>> CreateDatabaseAsync()
@@ -35,9 +44,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     private async Task RunAsync(string sql)
     {
-        await using var connection = new NpgsqlConnection(ConnectionTo("postgres", pooling: false));
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql, _admin);
         await command.ExecuteNonQueryAsync();
     }
 
@@ -50,6 +57,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         {
             Database = database,
             Pooling = pooling,
+            Timeout = 60,
 
             // Every test has its own database, so unused connections would soon reach the server's limit.
             ConnectionIdleLifetime = 5,
