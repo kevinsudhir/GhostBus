@@ -1,34 +1,44 @@
 import type { Feature, FeatureCollection, Point } from 'geojson';
 import type { TrackedBus } from '../live/liveState';
-import type { Alert, BusStatus } from '../shared/types';
+import type { Alert, BusStatus, Selection, TrailPoint } from '../shared/types';
 import { ghostAt, positionAt, type LineLookup } from './motion';
-
-/**
- * How far behind the server's time buses are drawn. In a recording of Leeds, 35% of movement had not yet
- * arrived 30 seconds later, but only 0.4% had not arrived after 60. Less than this makes buses stop and start.
- */
-export const DRAWN_BEHIND_SECONDS = 60;
 
 const FADE_AFTER_SECONDS = 120;
 const FADE_FOR_SECONDS = 30;
-const FADED_OPACITY = 0.3;
+const SILENT_OPACITY = 0.3;
+const OTHER_ROUTE_OPACITY = 0.12;
 
-export type BusProperties = { id: string; status: BusStatus; opacity: number; bearing: number | null };
-export type GhostProperties = { id: string };
+export type MapBus = Pick<TrackedBus, 'id' | 'route' | 'lineId' | 'status' | 'at' | 'fixes'>;
+
+/** Everything to draw at one moment. `time` is the moment drawn, which is behind `now` on the live map. */
+export type Frame = { time: number; now: number; buses: Iterable<MapBus>; alerts: Iterable<Alert> };
+
+/** What stands out. Null means nothing is chosen. */
+export type Emphasis = { route: string | null; selection: Selection | null };
+
+export type BusProperties = {
+  id: string;
+  status: BusStatus;
+  bearing: number | null;
+  opacity: number;
+  selected: boolean;
+};
+export type GhostProperties = { id: string; opacity: number; selected: boolean };
+
+type LonLat = [lon: number, lat: number];
 
 export function busFeatures(
-  buses: Iterable<TrackedBus>,
-  serverTime: number,
+  { time, now, buses, alerts }: Frame,
+  { route, selection }: Emphasis,
   lineOf: LineLookup,
 ): FeatureCollection<Point, BusProperties> {
+  const selected = selectedBuses(selection, alerts);
   const features: Feature<Point, BusProperties>[] = [];
-  for (const bus of buses) {
-    const place = positionAt(bus.fixes, serverTime - DRAWN_BEHIND_SECONDS, lineOf);
+  for (const { id, status, at, fixes, route: busRoute } of buses) {
+    const place = positionAt(fixes, time, lineOf);
     if (place) {
-      const { id, status } = bus;
-      features.push(
-        pointFeature(place, { id, status, bearing: place.bearing, opacity: opacityAfter(serverTime - bus.at) }),
-      );
+      const opacity = route !== null && busRoute !== route ? OTHER_ROUTE_OPACITY : opacityAfter(now - at);
+      features.push(pointFeature(place, { id, status, bearing: place.bearing, opacity, selected: selected.has(id) }));
     }
   }
   return { type: 'FeatureCollection', features };
@@ -36,24 +46,106 @@ export function busFeatures(
 
 /** Buses that should be running but have not been seen, gliding where the timetable says they should be. */
 export function ghostFeatures(
-  alerts: Iterable<Alert>,
-  serverTime: number,
+  { time, alerts }: Frame,
+  { route, selection }: Emphasis,
   lineOf: LineLookup,
 ): FeatureCollection<Point, GhostProperties> {
   const features: Feature<Point, GhostProperties>[] = [];
-  for (const { id, ghost } of alerts) {
-    const line = ghost && lineOf(ghost.lineId);
-    const place = line && ghostAt(ghost, serverTime - DRAWN_BEHIND_SECONDS, line);
+  for (const alert of alerts) {
+    const place = ghostPlace(alert, time, lineOf);
     if (place) {
-      features.push(pointFeature(place, { id }));
+      const opacity = route !== null && alert.route !== route ? OTHER_ROUTE_OPACITY : 1;
+      const selected = selection?.kind === 'alert' && selection.id === alert.id;
+      features.push(pointFeature(place, { id: alert.id, opacity, selected }));
     }
   }
   return { type: 'FeatureCollection', features };
 }
 
+/** Where the selected thing is drawn, or null when it is no longer there. */
+export function locate(
+  selection: Selection,
+  { time, buses, alerts }: Frame,
+  lineOf: LineLookup,
+): { lat: number; lon: number } | null {
+  const placeOf = (id: string | undefined) => {
+    const bus = find(buses, id);
+    return bus ? positionAt(bus.fixes, time, lineOf) : null;
+  };
+  if (selection.kind === 'bus') {
+    return placeOf(selection.id);
+  }
+
+  const alert = find(alerts, selection.id);
+  return alert ? (ghostPlace(alert, time, lineOf) ?? placeOf(alert.busIds[0]) ?? alert) : null;
+}
+
+/** The routes to draw: those of the selection, or else every version of the chosen route. */
+export function highlightedLines({ buses, alerts }: Frame, { route, selection }: Emphasis): string[] {
+  const lines = new Set<string | null | undefined>();
+  if (selection) {
+    const ids = selectedBuses(selection, alerts);
+    for (const bus of buses) {
+      if (ids.has(bus.id)) {
+        lines.add(bus.lineId);
+      }
+    }
+    if (selection.kind === 'alert') {
+      lines.add(find(alerts, selection.id)?.ghost?.lineId);
+    }
+  } else if (route !== null) {
+    for (const bus of buses) {
+      if (bus.route === route) {
+        lines.add(bus.lineId);
+      }
+    }
+  }
+  return [...lines].filter((id) => id !== null && id !== undefined);
+}
+
+/** The path a bus has taken, ending where it is drawn rather than where it has since moved to. */
+export function trailCoordinates(
+  trail: readonly TrailPoint[],
+  bus: MapBus,
+  time: number,
+  lineOf: LineLookup,
+): LonLat[] {
+  const place = positionAt(bus.fixes, time, lineOf);
+  const passed = trail.filter(([, , at]) => at <= time).map(([lon, lat]): LonLat => [lon, lat]);
+  return place ? [...passed, [place.lon, place.lat]] : passed;
+}
+
+type ScreenPoint = { x: number; y: number };
+
+export function nearest<T>(items: readonly T[], to: ScreenPoint, placeOf: (item: T) => ScreenPoint): T | undefined {
+  const distance = (item: T) => Math.hypot(placeOf(item).x - to.x, placeOf(item).y - to.y);
+  return items.toSorted((first, second) => distance(first) - distance(second))[0];
+}
+
+function selectedBuses(selection: Selection | null, alerts: Iterable<Alert>): ReadonlySet<string> {
+  if (!selection) {
+    return new Set();
+  }
+  return new Set(selection.kind === 'bus' ? [selection.id] : find(alerts, selection.id)?.busIds);
+}
+
+function ghostPlace({ ghost }: Alert, time: number, lineOf: LineLookup) {
+  const line = ghost ? lineOf(ghost.lineId) : undefined;
+  return ghost && line ? ghostAt(ghost, time, line) : null;
+}
+
+function find<T extends { id: string }>(items: Iterable<T>, id: string | undefined): T | undefined {
+  for (const item of items) {
+    if (item.id === id) {
+      return item;
+    }
+  }
+  return undefined;
+}
+
 function opacityAfter(silentSeconds: number): number {
   const faded = Math.min(1, Math.max(0, (silentSeconds - FADE_AFTER_SECONDS) / FADE_FOR_SECONDS));
-  return 1 - faded * (1 - FADED_OPACITY);
+  return 1 - faded * (1 - SILENT_OPACITY);
 }
 
 function pointFeature<T>({ lat, lon }: { lat: number; lon: number }, properties: T): Feature<Point, T> {

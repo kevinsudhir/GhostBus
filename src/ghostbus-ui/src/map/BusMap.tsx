@@ -1,114 +1,48 @@
-import { AttributionControl, Map as MapLibreMap, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { useEffect, useRef, useState } from 'react';
-import type { LiveStore } from '../live/liveStore';
-import type { Bounds } from '../shared/types';
-import { addBusLayers } from './busLayers';
-import { busFeatures, ghostFeatures } from './features';
-import { createLineStore } from './lines';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { Bounds, Selection, TrailPoint } from '../shared/types';
+import { createCityMap } from './cityMap';
 import { loadMapStyle } from './mapStyle';
+import type { Scene } from './scene';
 
-setWorkerUrl(workerUrl);
+export type BusMapProps = {
+  scene: Scene;
+  bounds: Bounds;
+  /** Fades every other route. */
+  route: string | null;
+  selection: Selection | null;
+  trail: readonly TrailPoint[];
+  onSelect: (selection: Selection | null) => void;
+};
 
-/** Closer than showing the whole area, because most buses are in the middle. */
-const EXTRA_ZOOM = 1;
-
-/** Buses move less than a pixel in this time, so moving them on every frame would only slow the map down. */
-const MOVE_EVERY_MS = 66;
-
-const credits = '<a href="https://www.bus-data.dft.gov.uk/">Bus Open Data Service</a>';
-
-type Props = { store: LiveStore; bounds: Bounds };
-
-/** The map draws outside React, because it changes many times a second. */
-export function BusMap({ store, bounds }: Props) {
+export function BusMap({ scene, bounds, route, selection, trail, onSelect }: BusMapProps) {
   const [firstBounds] = useState(bounds); // Later pictures of the city must not move or rebuild the map.
+  const [map, setMap] = useState<ReturnType<typeof createCityMap>>();
   const container = useRef<HTMLDivElement>(null);
+  const select = useEffectEvent(onSelect);
 
   useEffect(() => {
-    let stop: (() => void) | undefined;
+    let created: ReturnType<typeof createCityMap> | undefined;
     let isGone = false;
     void loadMapStyle().then((style) => {
-      if (isGone || !container.current) {
-        return;
+      if (!isGone && container.current) {
+        created = createCityMap({
+          container: container.current,
+          style,
+          bounds: firstBounds,
+          scene,
+          onSelect: (chosen) => select(chosen),
+        });
+        setMap(created);
       }
-
-      const map = new MapLibreMap({
-        container: container.current,
-        style,
-        bounds: firstBounds,
-        attributionControl: false,
-        fadeDuration: 0,
-        dragRotate: false,
-        pitchWithRotate: false,
-      });
-      map.touchZoomRotate.disableRotation();
-      map.zoomTo(map.getZoom() + EXTRA_ZOOM, { animate: false });
-      map.addControl(new AttributionControl({ compact: false, customAttribution: credits }));
-      map.addControl(new NavigationControl({ showCompass: false }), 'bottom-right');
-
-      let stopDrawing: (() => void) | undefined;
-      map.once('load', () => (stopDrawing = keepDrawing(map, store)));
-      stop = () => {
-        stopDrawing?.();
-        map.remove();
-      };
     });
-
     return () => {
       isGone = true;
-      stop?.();
+      created?.remove();
     };
-  }, [store, firstBounds]);
+  }, [scene, firstBounds]);
+
+  useEffect(() => map?.setView({ route, selection, trail }), [map, route, selection, trail]);
 
   return <div ref={container} className="map" />;
-}
-
-function keepDrawing(map: MapLibreMap, store: LiveStore): () => void {
-  const lines = createLineStore();
-  const show = addBusLayers(map);
-  const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let frame = 0;
-  let movedAt = 0;
-  let isShowing = false;
-
-  function draw() {
-    const { city } = store.getState();
-    if (!city || isShowing) {
-      return; // Never queue up frames faster than the map can show them.
-    }
-    isShowing = true;
-    const time = store.serverTime();
-    // Ghosts first, so their lines are the first to load.
-    const ghosts = ghostFeatures(city.alerts.values(), time, lines.get);
-    const buses = busFeatures(city.buses.values(), time, lines.get);
-    void show(buses, ghosts).finally(() => (isShowing = false));
-  }
-
-  function animate(now = performance.now()) {
-    if (now - movedAt >= MOVE_EVERY_MS) {
-      movedAt = now;
-      draw();
-    }
-    frame = requestAnimationFrame(animate);
-  }
-
-  function chooseMotion() {
-    cancelAnimationFrame(frame);
-    if (lessMotion.matches) {
-      draw(); // After this, buses jump once for each update.
-    } else {
-      animate();
-    }
-  }
-
-  const unsubscribe = store.subscribe(() => lessMotion.matches && draw());
-  lessMotion.addEventListener('change', chooseMotion);
-  chooseMotion();
-  return () => {
-    cancelAnimationFrame(frame);
-    lessMotion.removeEventListener('change', chooseMotion);
-    unsubscribe();
-  };
 }

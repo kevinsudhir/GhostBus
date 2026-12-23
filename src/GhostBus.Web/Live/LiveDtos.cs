@@ -36,6 +36,7 @@ public sealed record LiveSnapshotDto(
 /// <param name="Metres">The distance along the line at each point.</param>
 public sealed record LineDto(string Id, double[][] Points, double[] Metres);
 
+/// <param name="Trail">Where the bus has been, as [longitude, latitude, time].</param>
 public sealed record BusDetailDto(BusDto Bus, string? Headsign, NextStopDto[] NextStops, double[][] Trail);
 
 public sealed record NextStopDto(string Name, long Due);

@@ -215,7 +215,7 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
         Assert.Equal(["Mid Street, stop B", "North Road"], detail.NextStops.Select(stop => stop.Name));
         Assert.Equal(City.End.ToUnixTimeSeconds(), detail.NextStops[^1].Due);
         Assert.Equal(2, detail.Trail.Length); // Ten minutes only
-        Assert.Equal(-1.55, detail.Trail[0][0]);
+        Assert.Equal([-1.55, City.Line.PointAt(100).Lat, Now.AddMinutes(-5).ToUnixTimeSeconds()], detail.Trail[0]);
     }
 
     [Theory]

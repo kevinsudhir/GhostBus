@@ -1,0 +1,23 @@
+import { useEffect, useState } from 'react';
+import { count, describeAge } from '../shared/format';
+import type { LiveState } from './liveState';
+
+type Props = { city: LiveState; serverTime: () => number };
+
+export function StatusBar({ city, serverTime }: Props) {
+  const [now, setNow] = useState(serverTime);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(serverTime()), 1_000);
+    return () => clearInterval(timer);
+  }, [serverTime]);
+
+  const late = [...city.buses.values()].filter(({ status }) => status === 'late' || status === 'veryLate').length;
+  const ghosts = [...city.alerts.values()].filter(({ kind }) => kind === 'possibleGhost').length;
+  const counts = [count(city.buses.size, 'bus', 'buses'), `${late} late`, count(ghosts, 'possible ghost')];
+  return (
+    <div className="status">
+      <p>{counts.join(' · ')}</p>
+      <p className="quiet">{describeAge(Math.max(now, city.at) - city.at)}</p>
+    </div>
+  );
+}

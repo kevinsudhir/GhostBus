@@ -1,23 +1,16 @@
+import type { FeatureCollection } from 'geojson';
 import type { ExpressionSpecification, GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
-import type { BusStatus } from '../shared/types';
-import type { busFeatures, ghostFeatures } from './features';
+import { ghostLook, statusLooks } from '../shared/statuses';
 
-export const statusColours: Record<BusStatus, string> = {
-  onTime: '#35d0ba',
-  early: '#6db3ff',
-  late: '#ffb52e',
-  veryLate: '#ff5d52',
-  offRoute: '#c08cff',
-  notMatched: '#93a39b',
-};
-const GHOST_COLOUR = '#ffffff';
-const HEADING_COLOUR = '#f4e9c8';
+const HIGHLIGHT = '#f4e9c8';
 const OUTLINE = '#07120d';
-
-const BUSES = 'buses';
-const GHOSTS = 'ghosts';
 const ICON_SIZE = 28; // CSS pixels
 const PIXEL_RATIO = 2;
+
+const sources = ['routes', 'trail', 'buses', 'ghosts'] as const;
+export type MovingSource = (typeof sources)[number];
+
+export const clickableLayers = ['buses', 'ghosts'];
 
 const sizeByZoom: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 0.85, 16, 1.3];
 
@@ -38,76 +31,76 @@ const drawOrder: ExpressionSpecification = [
   0,
 ];
 
-/** Every status has its own shape, so the map does not depend on seeing colours. */
-const shapes: Record<BusStatus, (path: CanvasRenderingContext2D) => void> = {
-  onTime: (path) => path.arc(0, 0, 6.5, 0, Math.PI * 2),
-  early: (path) => polygon(path, [0, -8], [8, 6], [-8, 6]),
-  late: (path) => polygon(path, [0, -9], [9, 0], [0, 9], [-9, 0]),
-  veryLate: (path) => path.rect(-6.5, -6.5, 13, 13),
-  offRoute: (path) => {
-    const [arm, half] = [8, 2.3];
-    path.rotate(Math.PI / 4);
-    polygon(
-      path,
-      ...([
-        [-half, -arm],
-        [half, -arm],
-        [half, -half],
-        [arm, -half],
-        [arm, half],
-        [half, half],
-        [half, arm],
-        [-half, arm],
-        [-half, half],
-        [-arm, half],
-        [-arm, -half],
-        [-half, -half],
-      ] as const),
-    );
-  },
-  notMatched: (path) => path.arc(0, 0, 3.2, 0, Math.PI * 2),
-};
-
-/** Adds everything that moves, and returns a function that moves it. */
-export function addBusLayers(map: MapLibreMap) {
-  for (const [status, shape] of Object.entries(shapes)) {
-    addIcon(map, status, (path) => {
-      path.beginPath();
-      shape(path);
-      path.lineWidth = 3;
-      path.strokeStyle = OUTLINE;
-      path.stroke();
-      path.fillStyle = statusColours[status as BusStatus];
-      path.fill();
+/** Adds everything that moves or changes, and returns a function that redraws one part of it. */
+export function addBusLayers(map: MapLibreMap): (source: MovingSource, data: FeatureCollection) => Promise<void> {
+  for (const [status, { path, colour }] of Object.entries(statusLooks)) {
+    addIcon(map, status, (canvas) => {
+      canvas.lineWidth = 3;
+      canvas.strokeStyle = OUTLINE;
+      canvas.stroke(new Path2D(path));
+      canvas.fillStyle = colour;
+      canvas.fill(new Path2D(path));
     });
   }
-  addIcon(map, 'ghost', (path) => {
-    path.beginPath();
-    path.arc(0, 0, 9, 0, Math.PI * 2);
-    path.lineWidth = 2.5;
-    path.strokeStyle = GHOST_COLOUR;
-    path.stroke();
+  addIcon(map, 'ghost', (canvas) => {
+    canvas.lineWidth = 2.5;
+    canvas.strokeStyle = ghostLook.colour;
+    canvas.stroke(new Path2D(ghostLook.path));
   });
-  addIcon(map, 'heading', (path) => {
-    path.beginPath();
-    polygon(path, [0, -4], [4, 2], [-4, 2]);
-    path.fillStyle = HEADING_COLOUR;
-    path.fill();
+  addIcon(map, 'heading', (canvas) => {
+    canvas.fillStyle = HIGHLIGHT;
+    canvas.fill(new Path2D('M0 -4L4 2L-4 2Z'));
   });
 
-  map.addSource(BUSES, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addSource(GHOSTS, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  for (const id of sources) {
+    map.addSource(id, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  }
 
+  const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
+  map.addLayer({
+    id: 'routes',
+    type: 'line',
+    source: 'routes',
+    layout: round,
+    paint: { 'line-color': HIGHLIGHT, 'line-width': 2.5, 'line-opacity': 0.45 },
+  });
+  map.addLayer({
+    id: 'trail',
+    type: 'line',
+    source: 'trail',
+    layout: round,
+    paint: { 'line-color': HIGHLIGHT, 'line-width': 5, 'line-opacity': 0.9 },
+  });
   map.addLayer({
     id: 'ghost-glow',
     type: 'circle',
-    source: GHOSTS,
-    paint: { 'circle-radius': 20, 'circle-blur': 1, 'circle-color': GHOST_COLOUR, 'circle-opacity': 0.22 },
+    source: 'ghosts',
+    paint: {
+      'circle-radius': 20,
+      'circle-blur': 1,
+      'circle-color': ghostLook.colour,
+      'circle-opacity': ['*', 0.22, ['get', 'opacity']],
+    },
   });
+  for (const source of ['buses', 'ghosts'] as const) {
+    map.addLayer({
+      id: `selected-${source}`,
+      type: 'circle',
+      source,
+      filter: ['get', 'selected'],
+      paint: {
+        'circle-radius': 17,
+        'circle-color': HIGHLIGHT,
+        'circle-opacity': 0.15,
+        'circle-stroke-color': HIGHLIGHT,
+        'circle-stroke-width': 2,
+      },
+    });
+  }
   map.addLayer({
     id: 'bus-headings',
     type: 'symbol',
-    source: BUSES,
+    source: 'buses',
     minzoom: 13,
     filter: ['all', ['!=', ['get', 'bearing'], null], ['!=', ['get', 'status'], 'notMatched']],
     layout: {
@@ -122,9 +115,9 @@ export function addBusLayers(map: MapLibreMap) {
     paint: { 'icon-opacity': ['*', 0.8, ['get', 'opacity']] },
   });
   map.addLayer({
-    id: BUSES,
+    id: 'buses',
     type: 'symbol',
-    source: BUSES,
+    source: 'buses',
     layout: {
       'icon-image': ['get', 'status'],
       'icon-size': sizeByZoom,
@@ -135,38 +128,30 @@ export function addBusLayers(map: MapLibreMap) {
     paint: { 'icon-opacity': ['get', 'opacity'] },
   });
   map.addLayer({
-    id: GHOSTS,
+    id: 'ghosts',
     type: 'symbol',
-    source: GHOSTS,
+    source: 'ghosts',
     layout: {
       'icon-image': 'ghost',
       'icon-size': sizeByZoom,
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
     },
-    paint: { 'icon-opacity': 0.45 },
+    paint: { 'icon-opacity': ['*', 0.45, ['get', 'opacity']] },
   });
 
-  const buses = map.getSource<GeoJSONSource>(BUSES)!;
-  const ghosts = map.getSource<GeoJSONSource>(GHOSTS)!;
-  return (busData: ReturnType<typeof busFeatures>, ghostData: ReturnType<typeof ghostFeatures>) =>
-    Promise.all([buses.setData(busData), ghosts.setData(ghostData)]);
+  return (source, data) => map.getSource<GeoJSONSource>(source)!.setData(data);
 }
 
-function addIcon(map: MapLibreMap, name: string, draw: (path: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement('canvas');
+function addIcon(map: MapLibreMap, name: string, draw: (canvas: CanvasRenderingContext2D) => void) {
+  const element = document.createElement('canvas');
   const size = ICON_SIZE * PIXEL_RATIO;
-  canvas.width = size;
-  canvas.height = size;
-  const path = canvas.getContext('2d')!;
-  path.scale(PIXEL_RATIO, PIXEL_RATIO);
-  path.translate(ICON_SIZE / 2, ICON_SIZE / 2);
-  path.lineJoin = 'round';
-  draw(path);
-  map.addImage(name, path.getImageData(0, 0, size, size), { pixelRatio: PIXEL_RATIO });
-}
-
-function polygon(path: CanvasRenderingContext2D, ...points: (readonly [x: number, y: number])[]) {
-  points.forEach(([x, y], index) => (index === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
-  path.closePath();
+  element.width = size;
+  element.height = size;
+  const canvas = element.getContext('2d')!;
+  canvas.scale(PIXEL_RATIO, PIXEL_RATIO);
+  canvas.translate(ICON_SIZE / 2, ICON_SIZE / 2);
+  canvas.lineJoin = 'round';
+  draw(canvas);
+  map.addImage(name, canvas.getImageData(0, 0, size, size), { pixelRatio: PIXEL_RATIO });
 }

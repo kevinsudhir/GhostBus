@@ -61,3 +61,17 @@ export type LiveSnapshot = {
 
 /** The path of a route, with the distance along it at each point. */
 export type Line = { id: string; points: [lon: number, lat: number][]; metres: number[] };
+
+export type NextStop = { name: string; due: number };
+
+/** `trail` is where the bus has been, with the time at each point. */
+export type BusDetail = {
+  bus: Bus;
+  headsign: string | null;
+  nextStops: NextStop[];
+  trail: TrailPoint[];
+};
+export type TrailPoint = [lon: number, lat: number, at: number];
+
+/** What the visitor is looking at. The map moves to it only when it was chosen from a list. */
+export type Selection = { kind: 'bus' | 'alert'; id: string; from: 'list' | 'map' };

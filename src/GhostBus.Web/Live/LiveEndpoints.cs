@@ -43,11 +43,11 @@ internal static class LiveEndpoints
         var trail = await db.BusPositions.AsNoTracking()
             .Where(p => p.RunId == runId && p.VehicleId == id && p.RecordedAt >= since)
             .OrderBy(p => p.RecordedAt)
-            .Select(p => p.Location)
+            .Select(p => new { p.Location, p.RecordedAt })
             .ToListAsync(ct);
 
         return TypedResults.Ok(new BusDetailDto(
-            bus.ToDto(), bus.Trip?.Headsign, [.. NextStopsFor(bus)], [.. trail.Select(point => point.ToGeoPoint().ToCoordinates())]));
+            bus.ToDto(), bus.Trip?.Headsign, [.. NextStopsFor(bus)], [.. trail.Select(p => new[] { p.Location.X, p.Location.Y, p.RecordedAt.ToUnixTimeSeconds() })]));
     }
 
     private static IEnumerable<NextStopDto> NextStopsFor(BusState bus) => bus is { Trip: { } trip, AlongMetres: { } along }

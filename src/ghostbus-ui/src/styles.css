@@ -2,6 +2,7 @@
 :root {
   --land: #0b1a14;
   --panel: #10241c;
+  --raised: #1a372b;
   --cream: #f4e9c8;
   --quiet: #a9bbae;
   --blind: #050a08;
@@ -19,8 +20,39 @@
 
 body,
 h1,
-p {
+h2,
+h3,
+p,
+ul,
+ol {
   margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-stretch: 80%;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
 }
 
 :focus-visible {
@@ -28,9 +60,27 @@ p {
   outline-offset: 2px;
 }
 
-.live {
-  position: relative;
+.quiet {
+  color: var(--quiet);
+}
+
+.shape {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* The map, with a panel beside it. */
+
+.page {
+  display: grid;
+  grid-template-columns: 1fr 21rem;
   height: 100dvh;
+}
+
+.map-area {
+  position: relative;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -39,13 +89,22 @@ p {
   inset: 0;
 }
 
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  overflow-y: auto;
+  background: var(--panel);
+}
+
 .blind {
   position: absolute;
   top: 1rem;
   left: 1rem;
   padding: 0.4rem 0.9rem 0.5rem;
   background: var(--blind);
-  border: 2px solid var(--panel);
+  border: 2px solid var(--raised);
   border-radius: 4px;
   pointer-events: none;
 }
@@ -59,21 +118,27 @@ p {
 
 .blind p {
   color: var(--quiet);
-  font-size: 0.9rem;
 }
 
-.notice {
+.legend {
   position: absolute;
-  bottom: 3rem;
+  bottom: 1rem;
   left: 1rem;
-  max-width: min(26rem, calc(100% - 5rem));
-  padding: 0.6rem 0.9rem;
-  background: var(--panel);
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
+  background: rgb(5 10 8 / 80%);
   border-radius: 4px;
 }
 
-.notice:empty {
-  display: none;
+.legend summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.legend li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 .maplibregl-ctrl.maplibregl-ctrl-attrib {
@@ -87,4 +152,159 @@ p {
 
 .maplibregl-ctrl.maplibregl-ctrl-group {
   background: var(--cream);
+}
+
+/* The panel's contents. */
+
+.status p:first-child {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.notice {
+  padding: 0.6rem 0.8rem;
+  background: var(--raised);
+  border-radius: 4px;
+}
+
+.notice:empty {
+  display: none;
+}
+
+.route-search {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.route-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  background: var(--land);
+  border: 1px solid #5f7d6e;
+  border-radius: 4px;
+}
+
+.route-search button {
+  padding: 0.5rem 0.9rem;
+  font-weight: 600;
+  color: var(--land);
+  background: var(--cream);
+  border: 0;
+  border-radius: 4px;
+}
+
+.link {
+  padding: 0.25rem 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+}
+
+.found {
+  margin-top: 0.75rem;
+}
+
+.found ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.found li button {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.3rem 0.6rem;
+  background: var(--raised);
+  border: 0;
+  border-radius: 4px;
+}
+
+.alerts {
+  margin-top: 0.5rem;
+}
+
+.alerts li {
+  border-top: 1px solid var(--raised);
+}
+
+.alerts button {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  width: 100%;
+  padding: 0.6rem 0.25rem;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.alerts button:hover {
+  background: var(--raised);
+}
+
+.alerts strong,
+.alerts button .quiet {
+  display: block;
+}
+
+.alert-shapes {
+  display: flex;
+  width: 2rem;
+  padding-top: 0.1rem;
+}
+
+.alert-shapes .shape + .shape {
+  margin-left: -0.5rem;
+}
+
+.reason {
+  padding: 0 0.25rem 0.75rem 3rem;
+}
+
+.bus-status {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.panel h3 {
+  margin-top: 1.25rem;
+}
+
+.stops li {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--raised);
+}
+
+.stops time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* On a phone, the panel becomes a drawer below the map. */
+
+@media (width < 700px) {
+  .page {
+    grid-template-rows: 1fr 45dvh;
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    border-top: 3px solid var(--cream);
+    border-radius: 12px 12px 0 0;
+  }
+
+  .legend {
+    bottom: 3.25rem;
+    left: 0.5rem;
+  }
 }
