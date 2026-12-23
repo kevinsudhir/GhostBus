@@ -1,5 +1,7 @@
 # GhostBus
 
+[![CI](https://github.com/kevinsudhir/GhostBus/actions/workflows/ci.yml/badge.svg)](https://github.com/kevinsudhir/GhostBus/actions/workflows/ci.yml)
+
 ![Buses moving through Leeds in the replay, with a possible ghost bus as a white ring](docs/images/replay.gif)
 
 **A live map of every bus in Leeds that finds the "ghost buses": the ones on the timetable that never turned up.**
