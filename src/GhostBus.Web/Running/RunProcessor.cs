@@ -27,6 +27,11 @@ public sealed partial class RunProcessor(
     public async Task RunAsync(Guid runId, IPositionSource source, IUpdateSink sink, CancellationToken ct)
     {
         var (run, timetable, tracker, recent, processedUntil) = await RestoreAsync(runId, ct);
+
+        // Loading a timetable leaves several times its size in temporary objects. This happens once a day, or
+        // once a demo loop, and handing the memory back now keeps the application well inside a small container.
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive);
+
         var hasBegun = false;
         var nextSummary = DateTimeOffset.MinValue;
         await foreach (var (snapshot, problem) in source.ReadAsync(ct))
