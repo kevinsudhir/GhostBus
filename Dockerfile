@@ -6,7 +6,7 @@ RUN npm ci
 COPY src/ghostbus-ui ./
 RUN npm run build
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS server
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS server
 ARG TARGETARCH
 WORKDIR /source
 COPY global.json Directory.Build.props .editorconfig ./
