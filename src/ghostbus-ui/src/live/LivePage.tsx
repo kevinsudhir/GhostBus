@@ -20,6 +20,7 @@ export function LivePage({ store }: { store: LiveStore }) {
   const [selection, setSelection] = useState<Selection | null>(null);
 
   const { city } = view;
+  const hasData = city !== null && city.at > 0; // Until the first update, the server sends an empty date.
   const busId = selection?.kind === 'bus' ? selection.id : null;
   const bus = busId === null ? undefined : city?.buses.get(busId);
   const { detail, hasFailed } = useBusDetail(busId, bus?.at);
@@ -46,9 +47,9 @@ export function LivePage({ store }: { store: LiveStore }) {
         <Legend />
       </div>
       <aside className="panel">
-        {city && <StatusBar city={city} serverTime={store.serverTime} />}
+        {hasData && <StatusBar city={city} serverTime={store.serverTime} />}
         <output className="notice">{noticeFor(view)}</output>
-        {city && (
+        {hasData && (
           <>
             <RouteSearch
               searched={searched}

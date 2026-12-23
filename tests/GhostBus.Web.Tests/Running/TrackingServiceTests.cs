@@ -1,3 +1,4 @@
+using GhostBus.Core.Recording;
 using GhostBus.Core.Tracking;
 using GhostBus.Web.Data;
 using GhostBus.Web.Running;
@@ -62,6 +63,30 @@ public sealed class TrackingServiceTests(DatabaseFixture server) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Replay_made_with_other_rules_is_prepared_again()
+    {
+        await RunDemoUntilAsync(sink => sink.Published.Count == 1);
+        var first = await ReplayIdAsync();
+
+        await RunDemoUntilAsync(sink => sink.Published.Count == 1, new TrackingOptions { LateAfter = TimeSpan.FromMinutes(6) });
+
+        Assert.NotEqual(first, await ReplayIdAsync());
+    }
+
+    [Fact]
+    public async Task Replay_of_another_recording_for_the_same_day_is_prepared_again()
+    {
+        await RunDemoUntilAsync(sink => sink.Published.Count == 1);
+        var first = await ReplayIdAsync();
+        var shorter = await RecordingFile.ReadAsync(_data.RecordingPath).SkipLast(1).ToListAsync();
+        await RecordingFile.WriteAsync(_data.RecordingPath, shorter.ToAsyncEnumerable());
+
+        await RunDemoUntilAsync(sink => sink.Published.Count == 1);
+
+        Assert.NotEqual(first, await ReplayIdAsync());
+    }
+
+    [Fact]
     public async Task Unfinished_replay_is_prepared_again()
     {
         await RunDemoUntilAsync(sink => sink.Published.Count == 1);
@@ -94,7 +119,7 @@ public sealed class TrackingServiceTests(DatabaseFixture server) : IAsyncLifetim
         return (await db.Runs.SingleAsync(run => run.Kind == RunKind.Replay)).Id;
     }
 
-    private async Task<RecordingSink> RunDemoUntilAsync(Func<RecordingSink, bool> isDone)
+    private async Task<RecordingSink> RunDemoUntilAsync(Func<RecordingSink, bool> isDone, TrackingOptions? options = null)
     {
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var reached = false;
@@ -107,10 +132,11 @@ public sealed class TrackingServiceTests(DatabaseFixture server) : IAsyncLifetim
             }
         });
         var factory = new TestDbFactory(_options);
+        options ??= new TrackingOptions();
         var demo = new DemoOptions { RecordingPath = _data.RecordingPath, TimetablePath = _data.TimetablePath, WarmUp = DemoData.WarmUp };
         var service = new TrackingService(
-            factory, new RunProcessor(factory, new TrackingOptions(), _time, NullLogger<RunProcessor>.Instance), sink,
-            demo, new TrackingOptions(), _time, NullLogger<TrackingService>.Instance);
+            factory, new RunProcessor(factory, options, _time, NullLogger<RunProcessor>.Instance), sink,
+            demo, options, _time, NullLogger<TrackingService>.Instance);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RunAsync(stop.Token));
 

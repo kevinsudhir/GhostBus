@@ -29,6 +29,7 @@ export function createLiveStore(server: LiveConnection) {
   let hiddenAt: number | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let isRunning = false;
+  let hasConnected = false;
 
   function show(change: Partial<LiveView>) {
     view = { ...view, ...change };
@@ -51,11 +52,12 @@ export function createLiveStore(server: LiveConnection) {
       retryLater(connect);
       return;
     }
+    hasConnected = true;
     await fetchPicture();
   }
 
   async function fetchPicture() {
-    if (waiting || !isRunning) {
+    if (waiting || !isRunning || !hasConnected) {
       return;
     }
 
@@ -116,6 +118,7 @@ export function createLiveStore(server: LiveConnection) {
     /** Connects until the returned function is called. */
     start() {
       isRunning = true;
+      hasConnected = false;
       server.update = receive;
       server.reconnecting = () => show({ connection: 'connecting' });
       server.reconnected = () => void fetchPicture();

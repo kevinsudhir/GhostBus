@@ -8,8 +8,13 @@ using TransitRealtime;
 namespace GhostBus.Web.Collection;
 
 /// <summary>Talks to the government's Bus Open Data Service (BODS).</summary>
-public sealed class BodsClient(HttpClient http, string apiKey)
+public sealed class BodsClient(HttpClient http, string apiKey, TimeSpan? downloadLimit = null)
 {
+    /// <summary>The end of the year 9999. One tracker with an impossible time must not stop the rest of the city.</summary>
+    private const ulong LastTimestamp = 253_402_300_799;
+
+    private static readonly TimeSpan UsualDownloadLimit = TimeSpan.FromMinutes(30);
+
     public static readonly Uri BaseAddress = new("https://data.bus-data.dft.gov.uk/");
 
     /// <summary>
@@ -56,13 +61,21 @@ public sealed class BodsClient(HttpClient http, string apiKey)
     public async Task DownloadTimetableAsync(string region, string targetZip, CancellationToken ct)
     {
         var address = new Uri($"timetable/download/gtfs-file/{Uri.EscapeDataString(region)}/", UriKind.Relative);
-        using var response = await http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
-
         var partial = $"{targetZip}.partial";
-        await using (var file = File.Create(partial))
+
+        // HttpClient only limits the wait for the first bytes, so a connection that stalls later needs its own limit.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(downloadLimit ?? UsualDownloadLimit);
+        try
         {
-            await response.Content.CopyToAsync(file, ct);
+            using var response = await http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            response.EnsureSuccessStatusCode();
+            await using var file = File.Create(partial);
+            await response.Content.CopyToAsync(file, limit.Token);
+        }
+        catch (OperationCanceledException error) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException("The timetable took too long to download.", error);
         }
 
         File.Move(partial, targetZip, overwrite: true);
@@ -72,7 +85,7 @@ public sealed class BodsClient(HttpClient http, string apiKey)
     {
         foreach (var entity in message.Entity)
         {
-            if (entity.Vehicle is not { Position: { } position, HasTimestamp: true } vehicle)
+            if (entity.Vehicle is not { Position: { } position, HasTimestamp: true, Timestamp: <= LastTimestamp } vehicle)
             {
                 continue;
             }

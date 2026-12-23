@@ -59,14 +59,16 @@ internal static class ReplayEndpoints
     private static async Task<Results<Ok<ReplaySeriesDto[]>, NotFound, ProblemHttpResult>> GetPositionsAsync(
         Guid runId, long from, long to, GhostBusDb db, TrackingOptions options, HttpResponse response, CancellationToken ct)
     {
-        if (await FindAsync(db, runId, ct) is not { TimetableVersionId: { } versionId })
+        if (await FindAsync(db, runId, ct) is not { TimetableVersionId: { } versionId } run)
         {
             return TypedResults.NotFound();
         }
 
-        if (to <= from || to - from > LongestPart.TotalSeconds)
+        // Times far outside the run are refused before the subtraction, which they could overflow.
+        var (earliest, latest) = (run.VisibleFrom.AddDays(-1).ToUnixTimeSeconds(), run.VisibleFrom.AddDays(2).ToUnixTimeSeconds());
+        if (from < earliest || to > latest || to <= from || to - from > LongestPart.TotalSeconds)
         {
-            return TypedResults.Problem("Ask for a part that ends after it starts and lasts five minutes at most.", statusCode: 400);
+            return TypedResults.Problem("Ask for a part of this day that ends after it starts and lasts five minutes at most.", statusCode: 400);
         }
 
         var (start, end) = (DateTimeOffset.FromUnixTimeSeconds(from), DateTimeOffset.FromUnixTimeSeconds(to));

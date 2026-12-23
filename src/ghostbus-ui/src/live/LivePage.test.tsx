@@ -26,6 +26,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const BEFORE_ANY_DATA = -62_135_596_800; // The server's empty date
 const connected = (city = aCity()): LiveView => ({ connection: 'connected', city });
 
 function open(view: LiveView, secondsSince = 0) {
@@ -52,6 +53,14 @@ describe('status', () => {
   ] as const)('%s mode is labelled', (mode, label) => {
     open(connected(aCity({ mode })));
     expect(screen.getByText(label)).toBeDefined();
+  });
+
+  test('before the first data, it only asks the visitor to wait', () => {
+    open(connected(aCity({ at: BEFORE_ANY_DATA, now: BEFORE_ANY_DATA, notice: 'Getting the city ready.' })));
+    expect(screen.getByRole('status').textContent).toBe('Getting the city ready.');
+    expect(screen.queryByText(/0 buses/)).toBeNull();
+    expect(screen.queryByText(/Updated/)).toBeNull();
+    expect(screen.queryByText('Nothing unusual at the moment.')).toBeNull();
   });
 
   test('shows how old the data is', () => {

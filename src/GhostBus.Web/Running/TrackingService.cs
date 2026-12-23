@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using GhostBus.Core;
 using GhostBus.Core.Detection;
 using GhostBus.Core.Recording;
@@ -129,8 +131,9 @@ public sealed partial class TrackingService(
     {
         await using var db = await databases.CreateDbContextAsync(ct);
         db.AllowBackgroundWork();
+        var fingerprint = await FingerprintAsync(ct);
         var ready = await db.Runs.AsNoTracking()
-            .FirstOrDefaultAsync(run => run.Kind == RunKind.Replay && run.ServiceDate == date && run.CompletedAt != null, ct);
+            .FirstOrDefaultAsync(run => run.Kind == RunKind.Replay && run.Fingerprint == fingerprint && run.CompletedAt != null, ct);
         if (ready is { TimetableVersionId: { } readyVersion })
         {
             return readyVersion;
@@ -141,15 +144,27 @@ public sealed partial class TrackingService(
         var store = new TimetableStore(db, time);
         await store.ImportAsync(demo.TimetablePath, tracking.Area, date.AddDays(-1), date.AddDays(1), ct);
         var versionId = await db.TimetableVersions.Where(version => version.IsActive).Select(version => version.Id).SingleAsync(ct);
-        var run = await AddRunAsync(db, RunKind.Replay, date, visibleFrom, versionId, ct);
+        var run = await AddRunAsync(db, RunKind.Replay, date, visibleFrom, versionId, ct, fingerprint);
         await processor.RunAsync(run, PlayRecording(speed: null), new HiddenSink(), ct);
         return versionId;
+    }
+
+    /// <summary>Changes with the rules, their limits and the demo files, so a stored replay never shows old results.</summary>
+    private async Task<string> FingerprintAsync(CancellationToken ct)
+    {
+        await using var recording = File.OpenRead(demo.RecordingPath);
+        await using var timetable = File.OpenRead(demo.TimetablePath);
+        var parts = string.Join('|',
+            typeof(CityTracker).Assembly.ManifestModule.ModuleVersionId, tracking, demo.WarmUp,
+            Convert.ToHexString(await SHA256.HashDataAsync(recording, ct)),
+            Convert.ToHexString(await SHA256.HashDataAsync(timetable, ct)));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(parts)));
     }
 
     private RecordingPositionSource PlayRecording(double? speed) => new(demo.RecordingPath, speed, demo.WarmUp, time);
 
     private async Task<Guid> AddRunAsync(
-        GhostBusDb db, RunKind kind, DateOnly date, DateTimeOffset visibleFrom, int versionId, CancellationToken ct)
+        GhostBusDb db, RunKind kind, DateOnly date, DateTimeOffset visibleFrom, int versionId, CancellationToken ct, string? fingerprint = null)
     {
         var run = new RunEntity
         {
@@ -159,6 +174,7 @@ public sealed partial class TrackingService(
             StartedAt = time.GetUtcNow(),
             VisibleFrom = visibleFrom,
             TimetableVersionId = versionId,
+            Fingerprint = fingerprint,
         };
         db.Runs.Add(run);
         await db.SaveChangesAsync(ct);

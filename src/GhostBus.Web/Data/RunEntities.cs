@@ -32,6 +32,9 @@ public sealed class RunEntity
 
     public DateTimeOffset? CompletedAt { get; set; }
 
+    /// <summary>What a replay was made from and with. If this has changed, it is made again.</summary>
+    public string? Fingerprint { get; set; }
+
     /// <summary>Null once the run's detailed positions have been deleted, so its timetable can go too.</summary>
     public int? TimetableVersionId { get; set; }
 }

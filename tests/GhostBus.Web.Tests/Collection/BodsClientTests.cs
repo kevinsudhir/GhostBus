@@ -53,9 +53,31 @@ public sealed class BodsClientTests
         var result = await GetAsync(Feed(
             Entity("no-position", vehicle => vehicle.Position = null),
             Entity("no-time", vehicle => vehicle.ClearTimestamp()),
+            Entity("impossible-time", vehicle => vehicle.Timestamp = ulong.MaxValue / 4),
+            Entity("year-50000", vehicle => vehicle.Timestamp = 1_797_984_335_000),
             Entity("good", _ => { })));
 
         Assert.Equal(["good"], result.Snapshot.Positions.Select(position => position.VehicleId));
+    }
+
+    [Fact]
+    public async Task Timetable_download_that_stalls_is_given_up()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StalledStream()) });
+        var client = new BodsClient(new HttpClient(handler) { BaseAddress = BodsClient.BaseAddress }, SecretKey, TimeSpan.FromMilliseconds(100));
+        var target = Path.Combine(Path.GetTempPath(), $"stalled-{Guid.NewGuid():N}.zip");
+
+        try
+        {
+            var error = await Assert.ThrowsAsync<TimeoutException>(
+                () => client.DownloadTimetableAsync("yorkshire", target, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal("The timetable took too long to download.", error.Message);
+            Assert.False(File.Exists(target));
+        }
+        finally
+        {
+            File.Delete($"{target}.partial");
+        }
     }
 
     [Fact]
@@ -196,5 +218,18 @@ public sealed class BodsClientTests
         public void Dispose()
         {
         }
+    }
+
+    /// <summary>A connection that stays open but never sends anything.</summary>
+    private sealed class StalledStream : MemoryStream
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }
+
+        public override Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken) =>
+            Task.Delay(Timeout.Infinite, cancellationToken);
     }
 }

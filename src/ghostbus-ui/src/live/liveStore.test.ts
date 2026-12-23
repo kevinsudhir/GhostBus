@@ -27,13 +27,19 @@ class FakeConnection implements LiveConnection {
   reconnecting: () => void = () => {};
   reconnected: () => void = () => {};
 
+  isStarted = false;
+
   async start() {
     if (this.startFailures-- > 0) {
       throw new Error('The server is not running.');
     }
+    this.isStarted = true;
   }
 
   async getSnapshot() {
+    if (!this.isStarted) {
+      throw new Error('There is no connection.');
+    }
     this.snapshots++;
     if (this.snapshotFailures-- > 0) {
       throw new Error('The connection dropped.');
@@ -147,6 +153,20 @@ describe('live store', () => {
     await settle();
     expect(store.getState().connection).toBe('connecting');
     await vi.advanceTimersByTimeAsync(10_000);
+    expect(store.getState()).toMatchObject({ connection: 'connected', city: { seq: 1 } });
+  });
+
+  test('still connects when the visitor comes back to the tab before the server has started', async () => {
+    stop();
+    server = new FakeConnection();
+    server.startFailures = 30;
+    store = createLiveStore(server);
+    stop = store.start();
+    await settle();
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(61_000);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(store.getState()).toMatchObject({ connection: 'connected', city: { seq: 1 } });
   });
 

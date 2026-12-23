@@ -101,6 +101,16 @@ public sealed class ReplayTests(DatabaseFixture server) : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("99999999999999", "100000000000009")]
+    [InlineData("-9223372036854775808", "9223372036854775807")]
+    [InlineData("0", "10")]
+    public async Task Positions_outside_the_run_are_a_bad_request(string from, string to)
+    {
+        var response = await _app.CreateClient().GetAsync($"/api/replay/{_run}/positions?from={from}&to={to}");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
     [InlineData("alerts")]
     [InlineData("positions?from=0&to=10")]
     public async Task Unknown_run_returns_404(string address)
