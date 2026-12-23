@@ -74,6 +74,7 @@ public sealed partial class TrackingService(
 
     private async Task<Guid> FindOrAddLiveRunAsync(DateOnly date, CancellationToken ct)
     {
+        var hasLogged = false;
         while (true)
         {
             await using var db = await databases.CreateDbContextAsync(ct);
@@ -90,7 +91,12 @@ public sealed partial class TrackingService(
                 return await AddRunAsync(db, RunKind.Live, date, visibleFrom: time.GetUtcNow(), version.Id, ct);
             }
 
-            LogWaitingForTimetable(date);
+            if (!hasLogged)
+            {
+                LogWaitingForTimetable(date);
+                hasLogged = true;
+            }
+
             await Task.Delay(TimetablePollInterval, time, ct);
         }
     }
