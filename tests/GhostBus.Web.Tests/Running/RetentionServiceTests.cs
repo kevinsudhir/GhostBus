@@ -70,6 +70,7 @@ public sealed class RetentionServiceTests(DatabaseFixture server)
             TripId = "t1",
             ServiceDate = default,
             RouteId = "r1",
+            StartsAt = at,
             Result = TripCheckResult.Seen,
             At = at,
         });

@@ -14,7 +14,7 @@ public enum TripCheckResult
 }
 
 /// <summary>The outcome of looking for a trip's bus. A trip has a second one if its possible ghost is resolved.</summary>
-public sealed record TripCheck(TripKey Trip, string RouteId, TripCheckResult Result, DateTimeOffset At);
+public sealed record TripCheck(TripKey Trip, string RouteId, DateTimeOffset Start, TripCheckResult Result, DateTimeOffset At);
 
 /// <summary>
 /// Looks for timetabled trips that seem to have no bus. The data has gaps, so a trip is only called a
@@ -45,14 +45,14 @@ public sealed class GhostDetector(ITimetable timetable, TrackingOptions options)
             {
                 _open.Remove(alert.Id);
                 alerts.Add(alert.Close(outcome, now));
-                checks.Add(new TripCheck(trip.Key, trip.RouteId, result, now));
+                checks.Add(new TripCheck(trip.Key, trip.RouteId, trip.Start, result, now));
             }
         }
 
         foreach (var trip in TripsToCheck(now))
         {
             var result = ResultForNew(trip, health);
-            checks.Add(new TripCheck(trip.Key, trip.RouteId, result, now));
+            checks.Add(new TripCheck(trip.Key, trip.RouteId, trip.Start, result, now));
             if (result == TripCheckResult.PossibleGhost)
             {
                 var alert = Raise(trip, now);

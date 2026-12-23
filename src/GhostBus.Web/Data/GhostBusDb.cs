@@ -29,6 +29,8 @@ public sealed class GhostBusDb(DbContextOptions<GhostBusDb> options) : DbContext
 
     public DbSet<AlertEntity> Alerts => Set<AlertEntity>();
 
+    public DbSet<DailyRouteSummaryEntity> DailyRouteSummaries => Set<DailyRouteSummaryEntity>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<Enum>().HaveConversion<string>();
 
@@ -93,6 +95,11 @@ public sealed class GhostBusDb(DbContextOptions<GhostBusDb> options) : DbContext
             alert.HasKey(a => new { a.RunId, a.AlertId });
             alert.Property(a => a.Location).HasColumnType($"geometry(Point, {Wgs84})");
             alert.HasOne<RunEntity>().WithMany().HasForeignKey(a => a.RunId);
+        });
+        modelBuilder.Entity<DailyRouteSummaryEntity>(summary =>
+        {
+            summary.HasKey(s => new { s.RunId, s.RouteId });
+            summary.HasOne<RunEntity>().WithMany().HasForeignKey(s => s.RunId);
         });
     }
 }

@@ -6,6 +6,7 @@ using GhostBus.Core.Timetables;
 using GhostBus.Core.Tracking;
 using GhostBus.Web.Collection;
 using GhostBus.Web.Data;
+using GhostBus.Web.History;
 using GhostBus.Web.Timetables;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,10 +22,13 @@ public sealed partial class RunProcessor(
     /// <summary>Longer than almost any bus trip, so every trip still running is remembered.</summary>
     private static readonly TimeSpan RestoreWindow = TimeSpan.FromHours(3);
 
+    private static readonly TimeSpan SummaryInterval = TimeSpan.FromMinutes(15);
+
     public async Task RunAsync(Guid runId, IPositionSource source, IUpdateSink sink, CancellationToken ct)
     {
         var (run, timetable, tracker, recent, processedUntil) = await RestoreAsync(runId, ct);
         var hasBegun = false;
+        var nextSummary = DateTimeOffset.MinValue;
         await foreach (var (snapshot, problem) in source.ReadAsync(ct))
         {
             if (snapshot.TakenAt <= processedUntil)
@@ -37,6 +41,12 @@ public sealed partial class RunProcessor(
             await SaveAsync(runId, snapshot, update, ct);
             GhostBusMetrics.SnapshotTime.Record(Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
             LogProcessed(runId, snapshot.TakenAt, update.Changed.Count, update.Alerts.Count);
+            if (run.Kind == RunKind.Live && update.At >= nextSummary)
+            {
+                await SummariseAsync(runId, ct);
+                nextSummary = update.At + SummaryInterval;
+            }
+
             if (update.At < run.VisibleFrom)
             {
                 recent.Add(update.Changed, update.At);
@@ -52,8 +62,19 @@ public sealed partial class RunProcessor(
             await sink.PublishAsync(update, problem, ct);
         }
 
+        if (run.Kind != RunKind.DemoLoop)
+        {
+            await SummariseAsync(runId, ct);
+        }
+
         await using var db = await databases.CreateDbContextAsync(ct);
         await db.Runs.Where(r => r.Id == runId).ExecuteUpdateAsync(r => r.SetProperty(x => x.CompletedAt, time.GetUtcNow()), ct);
+    }
+
+    private async Task SummariseAsync(Guid runId, CancellationToken ct)
+    {
+        await using var db = await databases.CreateDbContextAsync(ct);
+        await DailySummaryBuilder.BuildAsync(db, runId, ct);
     }
 
     /// <summary>Rebuilds the tracker by giving it the most recent stored positions again.</summary>
@@ -173,6 +194,7 @@ public sealed partial class RunProcessor(
                 TripId = check.Trip.TripId,
                 ServiceDate = check.Trip.ServiceDate,
                 RouteId = check.RouteId,
+                StartsAt = check.Start,
                 Result = check.Result,
                 At = check.At,
             });

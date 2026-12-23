@@ -26,6 +26,7 @@ app.MapHub<CityHub>(CityHub.Address);
 var api = app.MapGroup("/api");
 api.MapLiveEndpoints();
 api.MapReplayEndpoints();
+api.MapRouteEndpoints();
 
 await using (var db = await app.Services.GetRequiredService<IDbContextFactory<GhostBusDb>>().CreateDbContextAsync())
 {

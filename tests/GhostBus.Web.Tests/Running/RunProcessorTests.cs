@@ -50,6 +50,7 @@ public sealed class RunProcessorTests(DatabaseFixture server) : IAsyncLifetime
             (ghost.Outcome, ghost.RaisedAt, ghost.ClosedAt));
         Assert.True(await db.BusPositions.CountAsync(position => position.ReportedTripId == "city-later" && position.AlongMetres > 0) > 50);
         Assert.NotNull((await db.Runs.SingleAsync()).CompletedAt);
+        Assert.Equal(1, (await db.DailyRouteSummaries.SingleAsync(summary => summary.RouteName == "S1")).Ghosts);
     }
 
     [Fact]
@@ -110,6 +111,25 @@ public sealed class RunProcessorTests(DatabaseFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Live_run_is_summarised_every_fifteen_minutes_and_not_only_at_the_end()
+    {
+        var run = await AddRunAsync(kind: RunKind.Live);
+        using var stop = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ProcessAsync(run, speed: null, new RecordingSink(sink =>
+        {
+            if (sink.Published.Count == 230)
+            {
+                stop.Cancel(); // 08:46, just after a summary and before the next
+            }
+        }), stop.Token));
+
+        await using var db = new GhostBusDb(_options);
+        var updates = (await db.DailyRouteSummaries.SingleAsync(summary => summary.RouteName == "49")).Updates;
+        var stored = await db.BusPositions.CountAsync(position => position.RouteId == "r1" && position.DelaySeconds != null);
+        Assert.InRange(updates, 1, stored - 1);
+    }
+
+    [Fact]
     public async Task Open_alert_that_is_not_recreated_after_a_restart_becomes_unclear()
     {
         var run = await AddRunAsync();
@@ -160,12 +180,12 @@ public sealed class RunProcessorTests(DatabaseFixture server) : IAsyncLifetime
         Assert.All(recent, bus => Assert.InRange(bus.RecordedAt, lastHidden - RecentPositions.Window, lastHidden));
     }
 
-    private async Task<Guid> AddRunAsync(DateTimeOffset? visibleFrom = null)
+    private async Task<Guid> AddRunAsync(DateTimeOffset? visibleFrom = null, RunKind kind = RunKind.Replay)
     {
         var run = new RunEntity
         {
             Id = Guid.NewGuid(),
-            Kind = RunKind.Replay,
+            Kind = kind,
             ServiceDate = DemoData.Date,
             StartedAt = _time.GetUtcNow(),
             VisibleFrom = visibleFrom ?? DemoData.Start,

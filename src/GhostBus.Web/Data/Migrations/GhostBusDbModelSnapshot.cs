@@ -127,6 +127,42 @@ namespace GhostBus.Web.Data.Migrations
                     b.ToTable("BusPositions");
                 });
 
+            modelBuilder.Entity("GhostBus.Web.Data.DailyRouteSummaryEntity", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RouteId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("FirstQuarter")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Ghosts")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int?[]>("MedianDelays")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<int>("OnTimeUpdates")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RouteName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("UnclearTrips")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Updates")
+                        .HasColumnType("integer");
+
+                    b.HasKey("RunId", "RouteId");
+
+                    b.ToTable("DailyRouteSummaries");
+                });
+
             modelBuilder.Entity("GhostBus.Web.Data.FeedSnapshotEntity", b =>
                 {
                     b.Property<Guid>("RunId")
@@ -320,6 +356,9 @@ namespace GhostBus.Web.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("RunId", "TripId", "ServiceDate");
 
                     b.ToTable("TripStatuses");
@@ -361,6 +400,15 @@ namespace GhostBus.Web.Data.Migrations
                 });
 
             modelBuilder.Entity("GhostBus.Web.Data.BusPositionEntity", b =>
+                {
+                    b.HasOne("GhostBus.Web.Data.RunEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GhostBus.Web.Data.DailyRouteSummaryEntity", b =>
                 {
                     b.HasOne("GhostBus.Web.Data.RunEntity", null)
                         .WithMany()

@@ -87,6 +87,9 @@ public sealed class TripStatusEntity
 
     public required string RouteId { get; set; }
 
+    /// <summary>When the trip was due to start.</summary>
+    public required DateTimeOffset StartsAt { get; set; }
+
     public required TripCheckResult Result { get; set; }
 
     public required DateTimeOffset At { get; set; }
@@ -119,4 +122,32 @@ public sealed class AlertEntity
     public DateOnly? ServiceDate { get; set; }
 
     public required string[] VehicleIds { get; set; }
+}
+
+/// <summary>
+/// How one route did during a run. Kept for good, unlike the detailed positions it is worked out from.
+/// </summary>
+public sealed class DailyRouteSummaryEntity
+{
+    public required Guid RunId { get; set; }
+
+    public required string RouteId { get; set; }
+
+    public required string RouteName { get; set; }
+
+    /// <summary>Updates from buses that were matched and on their route.</summary>
+    public required int Updates { get; set; }
+
+    public required int OnTimeUpdates { get; set; }
+
+    /// <summary>Trips with no sign of a bus. Unclear ones are counted separately and never as ghosts.</summary>
+    public required int Ghosts { get; set; }
+
+    public required int UnclearTrips { get; set; }
+
+    /// <summary>The start of the first quarter of an hour in <see cref="MedianDelays"/>.</summary>
+    public DateTimeOffset? FirstQuarter { get; set; }
+
+    /// <summary>The middle delay in seconds for each quarter of an hour, or null when there were no updates.</summary>
+    public required int?[] MedianDelays { get; set; }
 }

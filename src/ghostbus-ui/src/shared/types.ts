@@ -86,3 +86,21 @@ export type ReplaySeries = {
   lineId: string | null;
   points: [at: number, lat: number, lon: number, along: number | null, status: BusStatus][];
 };
+
+export type ProblemRoute = { routeId: string; route: string; ghosts: number; onTimeShare: number | null };
+export type ProblemRoutes = { date: string | null; dates: string[]; routes: ProblemRoute[] };
+
+/** The middle delay during a quarter of an hour, or null when no bus reported. */
+export type DelayQuarter = { at: number; medianDelaySec: number | null };
+
+export type RouteDay = {
+  routeId: string;
+  route: string;
+  date: string;
+  /** From 0 to 1, or null when there were too few updates to be fair. */
+  onTimeShare: number | null;
+  unclearTrips: number;
+  quarters: DelayQuarter[];
+  ghosts: { due: number; result: 'possibleGhost' | 'noSignOfBus' }[];
+  bunching: { from: number; to: number | null }[];
+};

@@ -19,6 +19,11 @@ export function longDate(date: string): string {
   return longDates.format(new Date(date)).replace(',', '');
 }
 
+/** A share from 0 to 1. Too little data is never shown as 0%. */
+export function percent(share: number | null): string {
+  return share === null ? 'Not enough data' : `${Math.round(share * 100)}%`;
+}
+
 export function count(amount: number, one: string, many = `${one}s`): string {
   return `${amount} ${amount === 1 ? one : many}`;
 }

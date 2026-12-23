@@ -422,14 +422,178 @@ select {
   justify-content: space-between;
 }
 
-.message-page {
+.message-page,
+.report {
   padding: 1rem;
 }
 
-.message-page .blind {
+.message-page .blind,
+.report .blind {
   position: static;
   display: inline-block;
   margin-bottom: 1.5rem;
+}
+
+/* Route pages. */
+
+.report {
+  max-width: 44rem;
+  padding-bottom: 4rem;
+}
+
+.report h2 {
+  margin-bottom: 0.25rem;
+  font-size: 2rem;
+}
+
+.report section {
+  margin-top: 2.5rem;
+}
+
+.report h3 {
+  margin-bottom: 0.75rem;
+  font-size: 1.2rem;
+}
+
+.share strong {
+  display: block;
+  margin-top: 1.25rem;
+  font-size: 3.5rem;
+  font-stretch: 75%;
+  line-height: 1.1;
+}
+
+table {
+  width: 100%;
+  margin-top: 1rem;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+caption {
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.55rem 0.5rem 0.55rem 0;
+  text-align: right;
+  border-bottom: 1px solid var(--raised);
+}
+
+th {
+  font-weight: 600;
+}
+
+th:first-child {
+  text-align: left;
+}
+
+.delay-chart {
+  margin: 0;
+}
+
+.chart {
+  position: relative;
+  height: 15rem;
+  margin: 1rem 0 2.5rem 3rem;
+}
+
+.gridline {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--raised);
+}
+
+.gridline.zero {
+  border-color: #5f7d6e;
+}
+
+.gridline span {
+  position: absolute;
+  right: 100%;
+  margin-right: 0.6rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.plot,
+.plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.plot path {
+  fill: none;
+  stroke: var(--cream);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2px;
+}
+
+.on-time {
+  position: absolute;
+  right: 0;
+  left: 0;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.9rem;
+  color: var(--quiet);
+  text-align: right;
+  background: rgb(53 208 186 / 12%);
+}
+
+.dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--cream);
+  border: 2px solid var(--land);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--quiet);
+  pointer-events: none;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: 100%;
+  padding: 0.35rem 0.7rem;
+  white-space: nowrap;
+  background: var(--blind);
+  border: 1px solid #5f7d6e;
+  border-radius: 4px;
+  transform: translateX(var(--shift));
+}
+
+.tooltip strong,
+.tooltip span {
+  display: block;
+}
+
+.times span {
+  position: absolute;
+  top: 100%;
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+  transform: translateX(-50%);
+}
+
+summary {
+  cursor: pointer;
 }
 
 /* On a phone, the panel becomes a drawer below the map. */
