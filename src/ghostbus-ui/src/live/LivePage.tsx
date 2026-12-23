@@ -1,6 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { BusMap } from '../map/BusMap';
 import { liveScene } from '../map/scene';
+import { PageHeader } from '../shared/PageHeader';
 import type { Selection } from '../shared/types';
 import { AlertPanel } from './AlertPanel';
 import { BusPanel } from './BusPanel';
@@ -38,10 +39,10 @@ export function LivePage({ store }: { store: LiveStore }) {
             onSelect={setSelection}
           />
         )}
-        <header className="blind">
-          <h1>{city?.city ?? 'GhostBus'}</h1>
-          {city && <p>{city.mode === 'recorded' ? 'Recorded data' : 'Live'}</p>}
-        </header>
+        <PageHeader
+          title={city?.city ?? 'GhostBus'}
+          subtitle={city ? (city.mode === 'recorded' ? 'Recorded data' : 'Live') : undefined}
+        />
         <Legend />
       </div>
       <aside className="panel">

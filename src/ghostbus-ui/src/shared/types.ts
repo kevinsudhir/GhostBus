@@ -75,3 +75,14 @@ export type TrailPoint = [lon: number, lat: number, at: number];
 
 /** What the visitor is looking at. The map moves to it only when it was chosen from a list. */
 export type Selection = { kind: 'bus' | 'alert'; id: string; from: 'list' | 'map' };
+
+/** A finished day that can be watched again. */
+export type ReplayRun = { id: string; date: string; from: number; to: number };
+
+/** Part of a bus's day on one route. */
+export type ReplaySeries = {
+  id: string;
+  route: string | null;
+  lineId: string | null;
+  points: [at: number, lat: number, lon: number, along: number | null, status: BusStatus][];
+};

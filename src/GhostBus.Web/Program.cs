@@ -1,5 +1,6 @@
 using GhostBus.Web;
 using GhostBus.Web.Data;
+using GhostBus.Web.History;
 using GhostBus.Web.Live;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +23,9 @@ app.UseRateLimiter();
 app.MapHealthChecks("/health");
 app.MapOpenApi();
 app.MapHub<CityHub>(CityHub.Address);
-app.MapGroup("/api").MapLiveEndpoints();
+var api = app.MapGroup("/api");
+api.MapLiveEndpoints();
+api.MapReplayEndpoints();
 
 await using (var db = await app.Services.GetRequiredService<IDbContextFactory<GhostBusDb>>().CreateDbContextAsync())
 {

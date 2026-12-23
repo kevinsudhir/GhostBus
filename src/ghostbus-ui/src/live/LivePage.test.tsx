@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BusMapProps } from '../map/BusMap';
 import type { BusDetail } from '../shared/types';
@@ -29,7 +30,7 @@ const connected = (city = aCity()): LiveView => ({ connection: 'connected', city
 
 function open(view: LiveView, secondsSince = 0) {
   const { store, show } = aStore(view, secondsSince);
-  render(<LivePage store={store} />);
+  render(<LivePage store={store} />, { wrapper: MemoryRouter });
   return { user: userEvent.setup(), show: (next: LiveView) => act(() => show(next)) };
 }
 

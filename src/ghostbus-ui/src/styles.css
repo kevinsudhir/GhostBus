@@ -106,7 +106,29 @@ button {
   background: var(--blind);
   border: 2px solid var(--raised);
   border-radius: 4px;
-  pointer-events: none;
+}
+
+.blind nav {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.35rem;
+}
+
+.blind nav a {
+  text-underline-offset: 0.25em;
+}
+
+.blind nav a:not(.active) {
+  color: var(--quiet);
+}
+
+.blind nav a.active {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a {
+  color: inherit;
 }
 
 .blind h1 {
@@ -182,15 +204,6 @@ button {
   padding: 0.5rem 0.7rem;
   background: var(--land);
   border: 1px solid #5f7d6e;
-  border-radius: 4px;
-}
-
-.route-search button {
-  padding: 0.5rem 0.9rem;
-  font-weight: 600;
-  color: var(--land);
-  background: var(--cream);
-  border: 0;
   border-radius: 4px;
 }
 
@@ -288,6 +301,135 @@ button {
 
 .stops time {
   font-variant-numeric: tabular-nums;
+}
+
+/* The replay. */
+
+.clock {
+  font-size: 3.5rem;
+  font-weight: 700;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+select {
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: var(--land);
+  border: 1px solid #5f7d6e;
+  border-radius: 4px;
+}
+
+.controls {
+  display: grid;
+  gap: 1rem;
+}
+
+.buttons {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.primary,
+.route-search button {
+  padding: 0.5rem 0.9rem;
+  font-weight: 600;
+  color: var(--land);
+  background: var(--cream);
+  border: 0;
+  border-radius: 4px;
+}
+
+.buttons .primary {
+  min-width: 5rem;
+}
+
+.speeds {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.speeds legend {
+  float: left;
+  padding: 0;
+  margin-right: 0.6rem;
+}
+
+.speeds label {
+  cursor: pointer;
+}
+
+.speeds input {
+  position: absolute;
+  opacity: 0;
+}
+
+.speeds label:has(:checked) {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.3em;
+}
+
+.speeds label:has(:focus-visible) {
+  outline: 3px solid var(--cream);
+  outline-offset: 2px;
+}
+
+.timeline input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--cream);
+}
+
+/* The marks line up with the middle of the slider's handle, which is 16px wide. */
+.marks {
+  position: relative;
+  height: 1rem;
+  margin: 0 8px;
+}
+
+.mark {
+  position: absolute;
+  bottom: 2px;
+  width: 2px;
+  height: 0.45rem;
+  background: #ff5d52;
+}
+
+.mark.bunching {
+  background: #35d0ba;
+}
+
+.mark.possibleGhost {
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-left: -0.4rem;
+  background: none;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.timeline-ends {
+  display: flex;
+  justify-content: space-between;
+}
+
+.message-page {
+  padding: 1rem;
+}
+
+.message-page .blind {
+  position: static;
+  display: inline-block;
+  margin-bottom: 1.5rem;
 }
 
 /* On a phone, the panel becomes a drawer below the map. */

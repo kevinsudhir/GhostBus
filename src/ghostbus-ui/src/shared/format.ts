@@ -6,6 +6,19 @@ export function ukTime(unixSeconds: number): string {
   return ukClock.format(unixSeconds * 1000);
 }
 
+const longDates = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'UTC',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+/** A date such as 2026-12-23. */
+export function longDate(date: string): string {
+  return longDates.format(new Date(date)).replace(',', '');
+}
+
 export function count(amount: number, one: string, many = `${one}s`): string {
   return `${amount} ${amount === 1 ? one : many}`;
 }
