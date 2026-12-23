@@ -14,7 +14,7 @@ You need [Docker](https://www.docker.com/products/docker-desktop/). You do not n
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. The first build takes a few minutes. After that, buses appear in under a minute, played from a recording of real buses.
+Open <http://localhost:8080>. The first build takes a few minutes. After that, buses appear in a minute or two, played from a recording of real buses.
 
 **To see live buses instead**, get a free key from the [Bus Open Data Service](https://data.bus-data.dft.gov.uk/), copy `.env.example` to `.env`, put the key in it, and run the command again. The first live start also downloads the timetable for Yorkshire (235 MB).
 
