@@ -1,0 +1,191 @@
+[
+  {
+    "id": "bunch:106270:1:FLDS-35575:FLDS-35588:1798012262",
+    "route": "23",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T07:53:02.0392455+00:00",
+    "closedAt": "2026-12-23T07:57:02.0488516+00:00"
+  },
+  {
+    "id": "bunch:19899:0:FBRA-35643:FBRA-35652:1798018802",
+    "route": "X6",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T09:42:02.042912+00:00",
+    "closedAt": "2026-12-23T09:44:42.0344826+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJ019270ff9e046885b10bab1e7331cfe2c8112f7b",
+    "route": "40",
+    "outcome": "NoSignOfBus",
+    "raisedAt": "2026-12-23T08:11:02.0417155+00:00",
+    "closedAt": "2026-12-23T08:57:02.0438473+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJ06b725245988aad15ad242500587883dec288871",
+    "route": "281",
+    "outcome": "Open",
+    "raisedAt": "2026-12-23T09:53:02.0434577+00:00",
+    "closedAt": null
+  },
+  {
+    "id": "ghost:2026-12-23:VJ24129ce9f11fb446821f4610a32b776ea33ffa41",
+    "route": "40",
+    "outcome": "NoSignOfBus",
+    "raisedAt": "2026-12-23T09:14:02.0426127+00:00",
+    "closedAt": "2026-12-23T09:45:02.0467713+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJ75dfc825a472a2cab531345302449dd88e9a7e62",
+    "route": "PR1",
+    "outcome": "NoSignOfBus",
+    "raisedAt": "2026-12-23T08:59:02.0335099+00:00",
+    "closedAt": "2026-12-23T09:24:02.0404507+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJ7b6413602ce9d7828c433fc7509df8324910df38",
+    "route": "61",
+    "outcome": "NoSignOfBus",
+    "raisedAt": "2026-12-23T09:15:02.0362152+00:00",
+    "closedAt": "2026-12-23T09:28:02.0433703+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJ7ca553eddc7f7f77717eeac381fc5bd034c9f370",
+    "route": "253",
+    "outcome": "NoSignOfBus",
+    "raisedAt": "2026-12-23T08:10:02.0376626+00:00",
+    "closedAt": "2026-12-23T08:27:02.0427352+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJ813649f8851e5ba627e6b108078d5c2a173747e3",
+    "route": "14",
+    "outcome": "StartedLate",
+    "raisedAt": "2026-12-23T09:50:02.041003+00:00",
+    "closedAt": "2026-12-23T09:52:02.0330094+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJ82b6402da39896efc42de0a5b7a812e451770034",
+    "route": "50",
+    "outcome": "StartedLate",
+    "raisedAt": "2026-12-23T08:10:02.0376626+00:00",
+    "closedAt": "2026-12-23T08:12:02.0381348+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJ89c4bbe00f80d9dad6f7e16b186cfc066ba78650",
+    "route": "22",
+    "outcome": "StartedLate",
+    "raisedAt": "2026-12-23T09:40:02.0357815+00:00",
+    "closedAt": "2026-12-23T09:45:22.0465658+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJ9ea2f622d3e18008f54a5fec0e7cdf57f75b8ee6",
+    "route": "61",
+    "outcome": "NoSignOfBus",
+    "raisedAt": "2026-12-23T07:57:02.0488516+00:00",
+    "closedAt": "2026-12-23T08:12:02.0381348+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJa2d870974cc3f54948865db092e3d9a9d0ca5ee8",
+    "route": "163",
+    "outcome": "NoSignOfBus",
+    "raisedAt": "2026-12-23T07:57:02.0488516+00:00",
+    "closedAt": "2026-12-23T08:32:02.0439881+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJa80d0ec2fd3577c175f07edc6abcf0e0f54100f8",
+    "route": "61",
+    "outcome": "NoSignOfBus",
+    "raisedAt": "2026-12-23T08:31:02.0475448+00:00",
+    "closedAt": "2026-12-23T08:49:02.0443203+00:00"
+  },
+  {
+    "id": "ghost:2026-12-23:VJcde384d47e927605eaa174a055ffaa7b43c70a10",
+    "route": "253",
+    "outcome": "Open",
+    "raisedAt": "2026-12-23T09:30:02.0369471+00:00",
+    "closedAt": null
+  },
+  {
+    "id": "ghost:2026-12-23:VJe425f417ba97c749ec4d35fd03e5c632f56402ea",
+    "route": "61",
+    "outcome": "NoSignOfBus",
+    "raisedAt": "2026-12-23T09:45:02.0467713+00:00",
+    "closedAt": "2026-12-23T10:00:02.0383989+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJ1bf99318a6fd30edef0e06e760517cb01d0d664a:FLDS-37663",
+    "route": "50A",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T07:51:42.0461637+00:00",
+    "closedAt": "2026-12-23T08:12:02.0381348+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJ357659fa034ca4fe5c62264ee3d1058c64005b9b:FLDS-35588",
+    "route": "23",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T07:49:22.0466879+00:00",
+    "closedAt": "2026-12-23T08:04:42.0415478+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJ4c79e1752fcaf91804f12d1dc98e54f9fb952805:FLDS-36600",
+    "route": "50",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T08:19:22.0477081+00:00",
+    "closedAt": "2026-12-23T08:42:22.0354427+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJ5b6ab09914e70968105f0c3a259f4732ecbc4a9f:FLDS-37758",
+    "route": "42",
+    "outcome": "Open",
+    "raisedAt": "2026-12-23T09:57:42.0428668+00:00",
+    "closedAt": null
+  },
+  {
+    "id": "late:2026-12-23:VJ5bc150ac445899eb13149ef1d8aa8fe0e83184d5:FLDS-Elland_Road_1",
+    "route": "PR1",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T09:18:02.0415729+00:00",
+    "closedAt": "2026-12-23T09:40:42.0443654+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJ6b5e4c993bcdb7db417b88e884df78b2eb7c4972:FBRA-35638",
+    "route": "X6",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T08:03:02.042492+00:00",
+    "closedAt": "2026-12-23T08:09:02.0429937+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJ8f284ebf0376e39a64da2856612aeb19053f99d7:FLDS-63575",
+    "route": "14",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T09:47:22.0368973+00:00",
+    "closedAt": "2026-12-23T09:52:02.0330094+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJ9f723a390d12dcae11d982ec1b8e99719c716f70:FLDS-Elland_Road_1",
+    "route": "PR1",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T07:58:42.0343289+00:00",
+    "closedAt": "2026-12-23T08:03:02.042492+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJc7afa6b496498c53297368c8fbffc4fe737388e9:FLDS-63577",
+    "route": "15",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T07:46:02.045758+00:00",
+    "closedAt": "2026-12-23T07:59:42.043325+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJd063f52039654f251bd84026d149d57ccc55f3a6:FLDS-35301",
+    "route": "PR1",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T08:50:42.0350914+00:00",
+    "closedAt": "2026-12-23T09:17:22.04572+00:00"
+  },
+  {
+    "id": "late:2026-12-23:VJfcb4953789715f1119d6e8c80ef2192a9021e2f8:2020",
+    "route": "446",
+    "outcome": "Resolved",
+    "raisedAt": "2026-12-23T08:23:42.0501143+00:00",
+    "closedAt": "2026-12-23T08:30:42.034039+00:00"
+  }
+]
