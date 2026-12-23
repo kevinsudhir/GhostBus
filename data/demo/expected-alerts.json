@@ -35,13 +35,6 @@
     "closedAt": "2026-12-23T09:45:02.0467713+00:00"
   },
   {
-    "id": "ghost:2026-12-23:VJ75dfc825a472a2cab531345302449dd88e9a7e62",
-    "route": "PR1",
-    "outcome": "NoSignOfBus",
-    "raisedAt": "2026-12-23T08:59:02.0335099+00:00",
-    "closedAt": "2026-12-23T09:24:02.0404507+00:00"
-  },
-  {
     "id": "ghost:2026-12-23:VJ7b6413602ce9d7828c433fc7509df8324910df38",
     "route": "61",
     "outcome": "NoSignOfBus",
@@ -54,13 +47,6 @@
     "outcome": "NoSignOfBus",
     "raisedAt": "2026-12-23T08:10:02.0376626+00:00",
     "closedAt": "2026-12-23T08:27:02.0427352+00:00"
-  },
-  {
-    "id": "ghost:2026-12-23:VJ813649f8851e5ba627e6b108078d5c2a173747e3",
-    "route": "14",
-    "outcome": "StartedLate",
-    "raisedAt": "2026-12-23T09:50:02.041003+00:00",
-    "closedAt": "2026-12-23T09:52:02.0330094+00:00"
   },
   {
     "id": "ghost:2026-12-23:VJ82b6402da39896efc42de0a5b7a812e451770034",
@@ -100,9 +86,9 @@
   {
     "id": "ghost:2026-12-23:VJcde384d47e927605eaa174a055ffaa7b43c70a10",
     "route": "253",
-    "outcome": "Open",
+    "outcome": "Unclear",
     "raisedAt": "2026-12-23T09:30:02.0369471+00:00",
-    "closedAt": null
+    "closedAt": "2026-12-23T09:47:22.0368973+00:00"
   },
   {
     "id": "ghost:2026-12-23:VJe425f417ba97c749ec4d35fd03e5c632f56402ea",
@@ -140,13 +126,6 @@
     "closedAt": null
   },
   {
-    "id": "late:2026-12-23:VJ5bc150ac445899eb13149ef1d8aa8fe0e83184d5:FLDS-Elland_Road_1",
-    "route": "PR1",
-    "outcome": "Resolved",
-    "raisedAt": "2026-12-23T09:18:02.0415729+00:00",
-    "closedAt": "2026-12-23T09:40:42.0443654+00:00"
-  },
-  {
     "id": "late:2026-12-23:VJ6b5e4c993bcdb7db417b88e884df78b2eb7c4972:FBRA-35638",
     "route": "X6",
     "outcome": "Resolved",
@@ -154,32 +133,11 @@
     "closedAt": "2026-12-23T08:09:02.0429937+00:00"
   },
   {
-    "id": "late:2026-12-23:VJ8f284ebf0376e39a64da2856612aeb19053f99d7:FLDS-63575",
-    "route": "14",
-    "outcome": "Resolved",
-    "raisedAt": "2026-12-23T09:47:22.0368973+00:00",
-    "closedAt": "2026-12-23T09:52:02.0330094+00:00"
-  },
-  {
-    "id": "late:2026-12-23:VJ9f723a390d12dcae11d982ec1b8e99719c716f70:FLDS-Elland_Road_1",
-    "route": "PR1",
-    "outcome": "Resolved",
-    "raisedAt": "2026-12-23T07:58:42.0343289+00:00",
-    "closedAt": "2026-12-23T08:03:02.042492+00:00"
-  },
-  {
     "id": "late:2026-12-23:VJc7afa6b496498c53297368c8fbffc4fe737388e9:FLDS-63577",
     "route": "15",
     "outcome": "Resolved",
     "raisedAt": "2026-12-23T07:46:02.045758+00:00",
     "closedAt": "2026-12-23T07:59:42.043325+00:00"
-  },
-  {
-    "id": "late:2026-12-23:VJd063f52039654f251bd84026d149d57ccc55f3a6:FLDS-35301",
-    "route": "PR1",
-    "outcome": "Resolved",
-    "raisedAt": "2026-12-23T08:50:42.0350914+00:00",
-    "closedAt": "2026-12-23T09:17:22.04572+00:00"
   },
   {
     "id": "late:2026-12-23:VJfcb4953789715f1119d6e8c80ef2192a9021e2f8:2020",

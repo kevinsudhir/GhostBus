@@ -11,17 +11,14 @@ public class DelayCalculatorTests
     private static readonly TripPlan Simple = Trip("t1", "2026-12-09", ("08:00:00", 0), ("08:10:00", 2000));
 
     // Out along a street and back again: 1,112 m each way.
-    private static readonly TripPlan OutAndBack =
-        Trip("t2", "2026-12-09", ("08:00:00", 0), ("08:10:00", 1112), ("08:20:00", 2224)) with
-        {
-            Line = new RouteLine([new GeoPoint(53.80, -1.55), new GeoPoint(53.81, -1.55), new GeoPoint(53.80, -1.55)]),
-        };
+    private static readonly TripPlan OutAndBack = Along(
+        new RouteLine([new GeoPoint(53.80, -1.55), new GeoPoint(53.81, -1.55), new GeoPoint(53.80, -1.55)]),
+        Trip("t2", "2026-12-09", ("08:00:00", 0), ("08:10:00", 1112), ("08:20:00", 2224)));
 
     // Comes back 80 m from where it set out.
-    private static readonly TripPlan Circular = Trip("t4", "2026-12-09", ("08:00:00", 0), ("08:20:00", 2080)) with
-    {
-        Line = new RouteLine([Metres(0, 0), Metres(0, 1000), Metres(80, 1000), Metres(80, 0)]),
-    };
+    private static readonly TripPlan Circular = Along(
+        new RouteLine([Metres(0, 0), Metres(0, 1000), Metres(80, 1000), Metres(80, 0)]),
+        Trip("t4", "2026-12-09", ("08:00:00", 0), ("08:20:00", 2080)));
 
     private readonly DelayCalculator _calculator = new(new TrackingOptions());
 
@@ -94,6 +91,84 @@ public class DelayCalculatorTests
 
         Assert.Equal(BusStatus.OnTime, resting.Status);
         Assert.Equal(arrived.Delay, resting.Delay);
+    }
+
+    [Fact]
+    public void Bus_that_drives_off_after_finishing_is_no_longer_on_that_trip()
+    {
+        var arrived = Calculate(Simple, "08:11:00", along: 1950, Calculate(Simple, "08:10:00", along: 1500));
+        var resting = Calculate(Simple, "08:20:00", along: 1960, arrived);
+        var drivingBack = Calculate(Simple, "08:30:00", along: 1000, resting);
+        var later = Calculate(Simple, "08:31:00", along: 700, drivingBack);
+
+        // Its tracker still names the finished trip, which would make it look 25 minutes late.
+        Assert.Equal((BusStatus.OnTime, BusStatus.NotMatched, BusStatus.NotMatched), (resting.Status, drivingBack.Status, later.Status));
+        Assert.Null(drivingBack.Trip);
+    }
+
+    [Fact]
+    public void Bus_on_a_second_lap_of_a_circular_route_is_no_longer_on_the_first()
+    {
+        var arrived = _calculator.Calculate(At("08:19:00", Metres(80, 50)), Circular, _calculator.Calculate(At("08:18:00", Metres(80, 400)), Circular, null));
+        var secondLap = _calculator.Calculate(At("08:35:00", Metres(0, 500)), Circular, arrived);
+
+        Assert.Equal((BusStatus.OnTime, BusStatus.NotMatched), (arrived.Status, secondLap.Status));
+    }
+
+    [Fact]
+    public void Bus_first_seen_leaving_a_circular_route_has_not_finished_it()
+    {
+        // Both times it is closest to the last part of the route, so it seems to be arriving.
+        var leaving = _calculator.Calculate(At("08:00:10", Metres(130, 120)), Circular, previous: null);
+        leaving = _calculator.Calculate(At("08:00:30", Metres(130, 50)), Circular, leaving);
+        var onItsWay = _calculator.Calculate(At("08:02:00", Metres(0, 200)), Circular, leaving);
+
+        Assert.Equal(BusStatus.OnTime, onItsWay.Status);
+        Assert.Equal(200, onItsWay.AlongMetres!.Value, tolerance: 2.0);
+    }
+
+    [Fact]
+    public void Bus_that_finished_a_trip_can_start_the_next_one()
+    {
+        var next = Trip("t9", "2026-12-09", ("08:30:00", 0), ("08:40:00", 2000));
+        var arrived = Calculate(Simple, "08:11:00", along: 1950, Calculate(Simple, "08:10:00", along: 1500));
+        var left = Calculate(Simple, "08:20:00", along: 1000, arrived);
+
+        var started = Calculate(next, "08:31:00", along: 200, left);
+
+        Assert.Equal((BusStatus.NotMatched, BusStatus.OnTime), (left.Status, started.Status));
+    }
+
+    [Theory]
+    [InlineData("08:15:00", BusStatus.Late)]
+    [InlineData("08:16:00", BusStatus.NotMatched)] // Probably parked, with its tracker still on
+    [InlineData("09:02:00", BusStatus.NotMatched)]
+    public void Bus_that_never_leaves_its_first_stop_is_not_called_very_late(string time, BusStatus expected)
+    {
+        foreach (var trip in new[] { Simple, Circular })
+        {
+            var waiting = _calculator.Calculate(At("07:59:00", trip.Stops[0].Location), trip, previous: null);
+
+            Assert.Equal(expected, _calculator.Calculate(At(time, trip.Stops[0].Location), trip, waiting).Status);
+            Assert.Equal(expected, _calculator.Calculate(At(time, trip.Stops[0].Location), trip, previous: null).Status);
+        }
+    }
+
+    [Fact]
+    public void Bus_that_leaves_its_first_stop_very_late_is_very_late()
+    {
+        var parked = Calculate(Simple, "08:20:00", along: 0);
+
+        Assert.Equal((BusStatus.NotMatched, BusStatus.VeryLate), (parked.Status, Calculate(Simple, "08:22:00", along: 500, parked).Status));
+    }
+
+    [Fact]
+    public void Bus_resting_after_a_circular_route_keeps_the_delay_it_arrived_with()
+    {
+        var arrived = _calculator.Calculate(At("08:19:00", Metres(80, 50)), Circular, _calculator.Calculate(At("08:18:00", Metres(80, 400)), Circular, null));
+        var resting = _calculator.Calculate(At("08:40:00", Metres(80, 0)), Circular, arrived);
+
+        Assert.Equal((BusStatus.OnTime, arrived.Delay), (resting.Status, resting.Delay));
     }
 
     [Theory]
@@ -172,6 +247,13 @@ public class DelayCalculatorTests
 
     private BusState Calculate(TripPlan trip, string time, double along, BusState? previous = null) =>
         _calculator.Calculate(At(time, trip.Line.PointAt(along)), trip, previous);
+
+    /// <summary>The same trip on another line, with its stops moved onto it.</summary>
+    private static TripPlan Along(RouteLine line, TripPlan trip) => trip with
+    {
+        Line = line,
+        Stops = [.. trip.Stops.Select(stop => stop with { Location = line.PointAt(stop.AlongMetres) })],
+    };
 
     /// <summary>A point measured in metres east and north of the city centre.</summary>
     private static GeoPoint Metres(double east, double north) =>

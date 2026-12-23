@@ -112,7 +112,7 @@ Limits below are **[call]** and live in configuration.
 
 **Progress:** place the bus at the nearest point on its route line. On routes that pass the same place twice, choose the point that best continues from its last position. A bus more than 200 m from the line is *off route*, and its delay is not calculated.
 
-**Delay:** compare the actual time with the timetable at that point, estimating between stops. A bus waiting at its first stop before departure is on time. A bus over 60 minutes late or 30 minutes early is probably reporting the wrong trip, so it is *not matched*. (Added after a real recording showed one bus "121 minutes late" and another "71 minutes early".)
+**Delay:** compare the actual time with the timetable at that point, estimating between stops. A bus waiting at its first stop before departure is on time. A bus over 60 minutes late or 30 minutes early is probably reporting the wrong trip, so it is *not matched*. (Added after a real recording showed one bus "121 minutes late" and another "71 minutes early".) A bus that drives off again after finishing its trip, or is still at its first stop 15 minutes after it was due to leave, is also *not matched* until its trip changes or it sets off. (Added after the rush-hour recording showed trackers that kept naming a finished trip, and one that never moved.)
 
 | Status | Meaning |
 |---|---|
