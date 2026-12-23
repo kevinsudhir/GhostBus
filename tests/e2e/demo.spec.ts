@@ -42,7 +42,8 @@ test('the demo opens, buses move, and alerts and the replay work', async ({ page
 
   await test.step('a route shows its day', async () => {
     await page.getByRole('link', { name: 'Routes' }).click();
-    await page.getByRole('row').getByRole('link').first().click();
+    // A route with no buses at all has no delays to show.
+    await page.getByRole('row').filter({ hasText: /\d%/ }).getByRole('link').first().click();
     await expect(page.getByRole('heading', { name: 'Delay through the day' })).toBeVisible();
   });
 
