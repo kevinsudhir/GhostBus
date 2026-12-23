@@ -34,6 +34,12 @@ public sealed record TrackingOptions
 
     public TimeSpan VeryLateAfter { get; init; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>A bus further behind than this is probably reporting the wrong trip.</summary>
+    public TimeSpan MaxDelay { get; init; } = TimeSpan.FromMinutes(60);
+
+    /// <summary>A bus further ahead than this is probably reporting the wrong trip.</summary>
+    public TimeSpan MaxEarly { get; init; } = TimeSpan.FromMinutes(30);
+
     /// <summary>How far back under the limit a very late bus must get before its alert closes.</summary>
     public TimeSpan VeryLateMargin { get; init; } = TimeSpan.FromMinutes(1);
 

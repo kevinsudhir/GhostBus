@@ -56,6 +56,21 @@ public class DelayCalculatorTests
     }
 
     [Theory]
+    [InlineData("09:05:00", true)] // An hour late
+    [InlineData("09:06:00", false)]
+    [InlineData("07:35:00", true)] // Half an hour early
+    [InlineData("07:34:00", false)]
+    public void Bus_impossibly_far_from_its_timetable_is_not_matched(string time, bool isMatched)
+    {
+        var bus = Calculate(Simple, time, along: 1000);
+
+        // Its tracker is probably still set to an earlier or later trip.
+        Assert.Equal(isMatched, bus.Trip is not null);
+        Assert.Equal(isMatched, bus.Delay is not null);
+        Assert.Equal(isMatched, bus.Status != BusStatus.NotMatched);
+    }
+
+    [Theory]
     [InlineData("07:50:00", 90, BusStatus.OnTime, 0)] // Waiting at the first stop
     [InlineData("08:07:00", 0, BusStatus.Late, 7)] // Still there after it should have left
     public void Bus_at_the_first_stop_is_only_late_once_it_should_have_left(

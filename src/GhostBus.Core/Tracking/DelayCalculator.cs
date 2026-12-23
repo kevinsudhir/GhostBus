@@ -31,6 +31,13 @@ public sealed class DelayCalculator(TrackingOptions options)
         }
 
         var delay = DelayAt(match.AlongMetres, position.RecordedAt, trip, last);
+        if (delay > options.MaxDelay || delay < -options.MaxEarly)
+        {
+            // Its tracker is probably still set to another trip, so nothing fair can be said about this one.
+            trip = null;
+            return State(BusStatus.NotMatched);
+        }
+
         return State(StatusFor(delay), match.AlongMetres, delay);
 
         BusState State(BusStatus status, double? along = null, TimeSpan? delay = null) => new(
