@@ -110,6 +110,7 @@ public sealed partial class TrackingService(
         while (true)
         {
             await using var db = await databases.CreateDbContextAsync(ct);
+            db.AllowBackgroundWork();
             await db.Runs.Where(run => run.Kind == RunKind.DemoLoop).ExecuteDeleteAsync(ct);
             var run = await AddRunAsync(db, RunKind.DemoLoop, date, visibleFrom, versionId, ct);
             await processor.RunAsync(run, PlayRecording(speed: 1), sink, ct);
@@ -121,6 +122,7 @@ public sealed partial class TrackingService(
     private async Task<int> PrepareReplayAsync(DateOnly date, DateTimeOffset visibleFrom, CancellationToken ct)
     {
         await using var db = await databases.CreateDbContextAsync(ct);
+        db.AllowBackgroundWork();
         var ready = await db.Runs.AsNoTracking()
             .FirstOrDefaultAsync(run => run.Kind == RunKind.Replay && run.ServiceDate == date && run.CompletedAt != null, ct);
         if (ready is { TimetableVersionId: { } readyVersion })

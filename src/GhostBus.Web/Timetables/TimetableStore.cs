@@ -27,6 +27,7 @@ public sealed class TimetableStore(GhostBusDb db, TimeProvider time)
             throw new InvalidDataException("The timetable has no usable trips for this city and these dates.");
         }
 
+        db.AllowBackgroundWork();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var version = new TimetableVersionEntity { ImportedAt = time.GetUtcNow(), FromDate = from, ToDate = to };
         db.Add(version);
@@ -146,6 +147,7 @@ public sealed class TimetableStore(GhostBusDb db, TimeProvider time)
             COPY "Trips" ("VersionId", "TripId", "RouteId", "LineId", "Direction", "Headsign", "StartsInCity", "Dates")
             FROM STDIN (FORMAT BINARY)
             """, ct);
+        copy.Timeout = GhostBusDbSetup.BackgroundTimeout;
         foreach (var days in trips)
         {
             var trip = days.First();
@@ -171,6 +173,7 @@ public sealed class TimetableStore(GhostBusDb db, TimeProvider time)
             COPY "TripStops" ("VersionId", "TripId", "Position", "StopId", "DueSeconds", "AlongMetres")
             FROM STDIN (FORMAT BINARY)
             """, ct);
+        copy.Timeout = GhostBusDbSetup.BackgroundTimeout;
         foreach (var trip in trips.Select(days => days.First()))
         {
             var startOfDay = ServiceTime.ToUtc(trip.Key.ServiceDate, TimeSpan.Zero);

@@ -12,6 +12,7 @@ internal static class DailySummaryBuilder
 
     public static async Task BuildAsync(GhostBusDb db, Guid runId, CancellationToken ct)
     {
+        db.AllowBackgroundWork();
         var run = await db.Runs.AsNoTracking().SingleAsync(r => r.Id == runId, ct);
         if (run.TimetableVersionId is not { } versionId)
         {

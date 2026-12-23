@@ -5,6 +5,8 @@ using GhostBus.Web.Data;
 using GhostBus.Web.Tests.Data;
 using GhostBus.Web.Timetables;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Npgsql;
 
 namespace GhostBus.Web.Tests.Timetables;
 
@@ -54,6 +56,27 @@ public sealed class TimetableStoreTests(DatabaseFixture server) : IAsyncLifetime
         var loaded = await LoadAsync(Wednesday);
 
         Assert.Equal(expectedDates, string.Join(' ', AllTrips(loaded!).Select(trip => $"{trip.Key.ServiceDate:yyyy-MM-dd}")));
+    }
+
+    [Fact]
+    public async Task Import_finishes_even_when_the_database_is_slower_than_the_usual_limit()
+    {
+        await using (var db = new GhostBusDb(_options))
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                CREATE FUNCTION be_slow() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep(1.5); RETURN NULL; END';
+                CREATE TRIGGER slow AFTER INSERT ON "TripStops" FOR EACH STATEMENT EXECUTE FUNCTION be_slow();
+                CREATE TRIGGER slow AFTER UPDATE ON "TimetableVersions" FOR EACH STATEMENT EXECUTE FUNCTION be_slow();
+                """);
+        }
+
+        var connection = new NpgsqlConnectionStringBuilder(RelationalOptionsExtension.Extract(_options).ConnectionString) { CommandTimeout = 1 };
+        _options = new DbContextOptionsBuilder<GhostBusDb>().UseGhostBusDatabase(connection.ConnectionString).Options;
+
+        await ImportAsync(_zip);
+
+        Assert.NotNull(await LoadAsync(Wednesday));
     }
 
     [Fact]

@@ -106,6 +106,14 @@ public sealed class GhostBusDb(DbContextOptions<GhostBusDb> options) : DbContext
 
 public static class GhostBusDbSetup
 {
+    /// <summary>
+    /// For background work on whole days of data. The usual 30 seconds protects visitors from waiting, but
+    /// on a busy or slow computer it would stop an import that was nearly done.
+    /// </summary>
+    public static readonly TimeSpan BackgroundTimeout = TimeSpan.FromMinutes(10);
+
+    public static void AllowBackgroundWork(this GhostBusDb db) => db.Database.SetCommandTimeout(BackgroundTimeout);
+
     public static TBuilder UseGhostBusDatabase<TBuilder>(this TBuilder builder, string connectionString)
         where TBuilder : DbContextOptionsBuilder
     {

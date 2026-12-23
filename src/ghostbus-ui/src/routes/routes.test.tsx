@@ -108,6 +108,13 @@ describe('a route on one day', () => {
     ).toEqual(['08:202.2 min late', '08:35No buses reported', '08:501.5 min early']);
   });
 
+  test('the chart scale uses round numbers and always includes zero', async () => {
+    open(address, { ...day, quarters: [{ at: NOW, medianDelaySec: 1980 }] });
+    await screen.findByRole('heading', { name: 'Route 49' });
+    const labels = [...document.querySelectorAll('.gridline')].map((line) => line.textContent);
+    expect(labels).toEqual(['0 min', '10', '20', '30']);
+  });
+
   test('says so when nothing went wrong', async () => {
     open(address, { ...day, ghosts: [], bunching: [], unclearTrips: 0 });
     expect(await screen.findByText('No possible ghosts on this day.')).toBeDefined();

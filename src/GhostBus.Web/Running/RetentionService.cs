@@ -14,6 +14,7 @@ public sealed partial class RetentionService(
     {
         var cutoff = time.GetUtcNow() - KeepFor;
         await using var db = await databases.CreateDbContextAsync(ct);
+        db.AllowBackgroundWork();
         var runs = await db.Runs.AsNoTracking()
             .Where(run => run.Kind == RunKind.Live && run.TimetableVersionId != null && run.StartedAt < cutoff)
             .ToListAsync(ct);

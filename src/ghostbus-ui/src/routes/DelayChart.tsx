@@ -17,7 +17,11 @@ export function DelayChart({ quarters }: { quarters: readonly DelayQuarter[] }) 
   const x = (index: number) => ((index + 0.5) / quarters.length) * 100;
 
   const step = Math.max(1, Math.ceil((highest - lowest) / TICK_MINUTES / 5)) * TICK_MINUTES;
-  const ticks = Array.from({ length: Math.floor((highest - lowest) / step) + 1 }, (_, index) => lowest + index * step);
+  const firstTick = Math.ceil(lowest / step) * step;
+  const ticks = Array.from(
+    { length: Math.floor((highest - firstTick) / step) + 1 },
+    (_, index) => firstTick + index * step,
+  );
   const labelEvery = Math.ceil(quarters.length / MOST_TIME_LABELS);
   const selected = hovered === null ? undefined : quarters[hovered];
 
