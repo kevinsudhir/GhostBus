@@ -14,7 +14,7 @@ public sealed partial class TimetableUpdateService(
     TimeProvider time,
     ILogger<TimetableUpdateService> logger) : BackgroundService
 {
-    private static readonly TimeSpan RetryAfter = TimeSpan.FromHours(1);
+    private const double LongestRetryMinutes = 60;
     private static readonly TimeZoneInfo UkTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
     /// <summary>Half past three is after the last night buses and the clock changes, and before the first morning ones.</summary>
@@ -68,14 +68,28 @@ public sealed partial class TimetableUpdateService(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var succeeded = !await IsNeededAsync(stoppingToken) || await TryUpdateAsync(stoppingToken);
+        var failures = 0;
+        if (await IsNeededAsync(stoppingToken))
+        {
+            await UpdateAsync();
+        }
+
         while (true)
         {
-            var wait = succeeded ? NextUpdateAfter(time.GetUtcNow()) - time.GetUtcNow() : RetryAfter;
+            var wait = failures == 0 ? NextUpdateAfter(time.GetUtcNow()) - time.GetUtcNow() : RetryAfter(failures);
             await Task.Delay(wait, time, stoppingToken);
-            succeeded = await TryUpdateAsync(stoppingToken);
+            await UpdateAsync();
         }
+
+        async Task UpdateAsync() => failures = await TryUpdateAsync(stoppingToken) ? 0 : failures + 1;
     }
+
+    /// <summary>
+    /// A new visitor has an empty map until the first timetable arrives, so the first retries come quickly.
+    /// Later ones are further apart, to be fair to a public service that is having trouble.
+    /// </summary>
+    private static TimeSpan RetryAfter(int failures) =>
+        TimeSpan.FromMinutes(Math.Min(LongestRetryMinutes, Math.Pow(2, failures - 1)));
 
     private static DateOnly UkDate(DateTimeOffset now) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, UkTime).DateTime);
 

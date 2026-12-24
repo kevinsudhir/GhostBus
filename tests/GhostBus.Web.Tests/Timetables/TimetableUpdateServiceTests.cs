@@ -59,6 +59,30 @@ public sealed class TimetableUpdateServiceTests(DatabaseFixture server)
     }
 
     [Fact]
+    public async Task Failed_download_is_tried_again_soon_and_then_less_and_less_often()
+    {
+        const int Attempts = 9;
+        var time = new InstantTime(Wednesday);
+        await using var services = await CreateServicesAsync(time);
+        var (attempts, enough) = (0, new TaskCompletionSource());
+        using var updates = CreateUpdates(services, new StubHandler(_ =>
+        {
+            if (Interlocked.Increment(ref attempts) == Attempts)
+            {
+                enough.SetResult();
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.BadGateway);
+        }));
+
+        await updates.StartAsync(CancellationToken.None);
+        await enough.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await updates.StopAsync(CancellationToken.None);
+
+        Assert.Equal([1, 2, 4, 8, 16, 32, 60, 60], time.Waits.Take(Attempts - 1).Select(wait => wait.TotalMinutes));
+    }
+
+    [Fact]
     public async Task Timetable_that_no_longer_covers_today_needs_an_update()
     {
         await using var services = await CreateServicesAsync();
@@ -78,12 +102,12 @@ public sealed class TimetableUpdateServiceTests(DatabaseFixture server)
         Assert.True(await CreateUpdates(services, new StubHandler(_ => new HttpResponseMessage())).IsNeededAsync(CancellationToken.None));
     }
 
-    private async Task<ServiceProvider> CreateServicesAsync()
+    private async Task<ServiceProvider> CreateServicesAsync(TimeProvider? time = null)
     {
         var options = await server.CreateDatabaseAsync();
         return new ServiceCollection()
             .AddScoped(_ => new GhostBusDb(options))
-            .AddSingleton<TimeProvider>(new FixedTime(Wednesday))
+            .AddSingleton(time ?? new FixedTime(Wednesday))
             .AddScoped<TimetableStore>()
             .BuildServiceProvider();
     }

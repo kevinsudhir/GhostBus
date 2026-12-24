@@ -64,7 +64,8 @@ public sealed class BodsClientTests
     public async Task Timetable_download_that_stalls_is_given_up()
     {
         var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StalledStream()) });
-        var client = new BodsClient(new HttpClient(handler) { BaseAddress = BodsClient.BaseAddress }, SecretKey, TimeSpan.FromMilliseconds(100));
+        var client = new BodsClient(new HttpClient(handler) { BaseAddress = BodsClient.BaseAddress }, SecretKey,
+            new BodsLimits { TimetableDownload = TimeSpan.FromMilliseconds(100) });
         var target = Path.Combine(Path.GetTempPath(), $"stalled-{Guid.NewGuid():N}.zip");
 
         try
@@ -78,6 +79,44 @@ public sealed class BodsClientTests
         {
             File.Delete($"{target}.partial");
         }
+    }
+
+    [Fact]
+    public async Task Timetable_service_may_take_longer_to_answer_than_the_usual_limit_for_requests()
+    {
+        var http = new HttpClient(new SlowHandler(TimeSpan.FromMilliseconds(500), () => Ok("new"u8.ToArray())))
+        {
+            BaseAddress = BodsClient.BaseAddress,
+            Timeout = TimeSpan.FromMilliseconds(50),
+        };
+        var target = Path.Combine(Path.GetTempPath(), $"slow-{Guid.NewGuid():N}.zip");
+
+        try
+        {
+            await new BodsClient(http, SecretKey).DownloadTimetableAsync("yorkshire", target, CancellationToken.None);
+
+            Assert.Equal("new", await File.ReadAllTextAsync(target));
+        }
+        finally
+        {
+            File.Delete(target);
+        }
+    }
+
+    [Fact]
+    public async Task Service_that_never_answers_is_given_up()
+    {
+        var http = new HttpClient(new SlowHandler(Timeout.InfiniteTimeSpan, () => Ok([]))) { BaseAddress = BodsClient.BaseAddress };
+        var soon = TimeSpan.FromMilliseconds(100);
+        var client = new BodsClient(http, SecretKey, new BodsLimits { Positions = soon, TimetableAnswer = soon });
+        var target = Path.Combine(Path.GetTempPath(), $"silent-{Guid.NewGuid():N}.zip");
+        var patience = TimeSpan.FromSeconds(10);
+
+        await Assert.ThrowsAsync<TimeoutException>(
+            () => client.DownloadTimetableAsync("yorkshire", target, CancellationToken.None)).WaitAsync(patience);
+        var positions = await client.GetPositionsAsync(Leeds, Now, CancellationToken.None).WaitAsync(patience);
+
+        Assert.Equal(FeedProblem.Unavailable, positions.Problem);
     }
 
     [Fact]
@@ -217,6 +256,16 @@ public sealed class BodsClientTests
 
         public void Dispose()
         {
+        }
+    }
+
+    /// <summary>A service that takes a while before it starts to answer.</summary>
+    private sealed class SlowHandler(TimeSpan wait, Func<HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(wait, cancellationToken);
+            return respond();
         }
     }
 

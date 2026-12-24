@@ -46,11 +46,7 @@ internal static class ServiceSetup
             return;
         }
 
-        services.AddHttpClient(nameof(BodsClient), http =>
-            {
-                http.BaseAddress = BodsClient.BaseAddress;
-                http.Timeout = TimeSpan.FromSeconds(15);
-            })
+        services.AddHttpClient(nameof(BodsClient), http => http.BaseAddress = BodsClient.BaseAddress)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
         services.AddSingleton(provider =>
             new BodsClient(provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(BodsClient)), bodsApiKey.Trim()));
