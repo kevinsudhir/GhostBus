@@ -1,6 +1,6 @@
 import type { BusStatus } from './types';
 
-type Look = { label: string; colour: string; path: string };
+export type Look = { label: string; colour: string; path: string };
 
 /**
  * Every status has its own shape, so nothing depends on seeing colours. Paths are drawn around (0, 0)

@@ -1,9 +1,20 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 // The street map comes from an outside service. Without it, only the buses can change between two pictures.
 test.beforeEach(({ page }) => page.route('**/tiles.openfreemap.org/**', (route) => route.abort()));
 
 const map = (page: Page) => page.locator('.map');
+
+/** Checks the page against the usual accessibility rules: WCAG 2.2, levels A and AA. */
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(', ')}`)).toEqual(
+    [],
+  );
+}
 
 test('the demo opens, buses move, and alerts and the replay work', async ({ page }) => {
   const errors: string[] = [];
@@ -24,6 +35,29 @@ test('the demo opens, buses move, and alerts and the replay work', async ({ page
     expect((await map(page).screenshot()).equals(before)).toBe(false);
   });
 
+  await test.step('the filters change what is shown', async () => {
+    await page.getByRole('button', { name: 'Only late and missing' }).click();
+    await expect(page.getByText(/^Filtered: showing \d+ bus/)).toBeVisible();
+    await page.getByRole('button', { name: 'Show everything' }).click();
+    await expect(page.getByText(/^Filtered/)).toHaveCount(0);
+  });
+
+  await test.step('a bus stop is found and lists its next buses, using only the keyboard', async () => {
+    await page.getByRole('searchbox').focus();
+    await page.keyboard.type('corn exchange');
+    await page.keyboard.press('Enter');
+    const stops = page.getByRole('list', { name: 'Bus stops found' }).getByRole('button');
+    await expect(stops.first()).toBeVisible();
+    await expectAccessible(page);
+
+    await stops.first().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: /Corn Exchange/ })).toBeFocused();
+    await expect(page.getByRole('list', { name: 'Next buses' }).getByRole('listitem').first()).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Clear search' }).click();
+  });
+
   await test.step('an alert explains itself', async () => {
     const alert = page.getByRole('list', { name: 'Alerts' }).getByRole('button').first();
     await alert.click();
@@ -35,6 +69,7 @@ test('the demo opens, buses move, and alerts and the replay work', async ({ page
     await page.getByRole('link', { name: 'Replay' }).click();
     const time = page.getByRole('slider', { name: 'Time' });
     await expect(time).toBeVisible({ timeout: 90_000 });
+    await expectAccessible(page);
     await page.getByText('60×').click();
     const start = Number(await time.inputValue());
     await expect.poll(async () => Number(await time.inputValue()) - start, { timeout: 30_000 }).toBeGreaterThan(180);
@@ -45,6 +80,7 @@ test('the demo opens, buses move, and alerts and the replay work', async ({ page
     // A route with no buses at all has no delays to show.
     await page.getByRole('row').filter({ hasText: /\d%/ }).getByRole('link').first().click();
     await expect(page.getByRole('heading', { name: 'Delay through the day' })).toBeVisible();
+    await expectAccessible(page);
   });
 
   expect(errors).toEqual([]);

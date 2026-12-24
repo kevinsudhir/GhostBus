@@ -56,12 +56,14 @@ Updated 12 seconds ago
 - **Click a bus:** its route is drawn, with its next stops, how late it is and its recent trail.
 - **Click an alert:** the map moves there and explains why it was raised, in plain words.
 - **Search a route:** everything else fades.
+- **Search a bus stop:** its next buses in the coming hour, with expected times where a bus can be seen, the timetabled time where it cannot, and a warning where there is no sign of one. Stops often share a name, so each result lists its routes and direction.
+- **Filters:** the key also chooses what is shown. A selected bus is never hidden.
 
 **Replay:** the same map with a timeline, play and pause, speeds of 1x, 5x, 20x and 60x, and marks showing when alerts happened. Each visitor controls their own replay.
 
 **Route page:** for one route and day, the share of buses on time, a simple chart of delay through the day, and lists of possible ghosts and bunching. A "routes with most problems" list links here.
 
-**Accessibility:** each status has its own shape as well as colour. Alerts are also a readable list, and visitors who prefer less motion see buses jump rather than glide.
+**Accessibility:** each status has its own shape as well as colour. Alerts are also a readable list, and visitors who prefer less motion see buses jump rather than glide. Everything on the map can also be reached from the panel with a keyboard: a first link skips the map, every bus is in a list, and the keyboard moves to whatever was opened. The browser test checks the main screens against WCAG 2.2 AA.
 
 ## 5. Data
 
@@ -184,7 +186,7 @@ Timetable import ---------------+
 
 **After a restart:** current trips and open alerts are reloaded, so alerts are not duplicated.
 
-**If something is unavailable:** a failed feed is retried with increasing waits, and the screen shows the age of the data. If background map tiles fail to load, buses and routes still appear on a plain background.
+**If something is unavailable:** a failed feed is retried with increasing waits, and so is a failed timetable download, and the screen shows the age of the data. If background map tiles fail to load, buses and routes still appear on a plain background.
 
 ## 11. Tests
 

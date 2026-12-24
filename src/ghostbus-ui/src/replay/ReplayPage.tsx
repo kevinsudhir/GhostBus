@@ -5,7 +5,9 @@ import type { LiveStore } from '../live/liveStore';
 import { Shape } from '../live/Shape';
 import { BusMap } from '../map/BusMap';
 import { longDate, ukTime } from '../shared/format';
+import { nothingHidden, type Shown } from '../shared/filter';
 import { PageHeader } from '../shared/PageHeader';
+import { SkipLink } from '../shared/SkipLink';
 import { statusLooks } from '../shared/statuses';
 import type { Alert, Bounds, ReplayRun, Selection } from '../shared/types';
 import { useLoaded } from '../shared/useLoaded';
@@ -69,23 +71,27 @@ function Replay({ cityName, bounds, run, alerts, days, onChooseDay }: ReplayProp
   useEffect(() => player.start(), [player]);
   const { time, isWaiting } = useSyncExternalStore(player.subscribe, player.getState);
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [hidden, setHidden] = useState<ReadonlySet<Shown>>(nothingHidden);
   const current = useMemo(() => alertsAt(alerts, time), [alerts, time]);
 
   return (
     <main className="page">
+      <SkipLink />
       <div className="map-area">
         <BusMap
           scene={player.scene}
           bounds={bounds}
           route={null}
           selection={selection}
+          hidden={hidden}
+          stop={null}
           trail={noTrail}
           onSelect={setSelection}
         />
         <PageHeader title={cityName} subtitle="Replay" />
-        <Legend />
+        <Legend hidden={hidden} onChange={setHidden} />
       </div>
-      <aside className="panel">
+      <aside className="panel" id="panel" tabIndex={-1} aria-label="Replay controls and alerts">
         <div>
           {days.length > 1 ? (
             <select aria-label="Day" value={run.id} onChange={(event) => onChooseDay(event.target.value)}>

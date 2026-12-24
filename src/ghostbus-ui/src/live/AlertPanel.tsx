@@ -21,7 +21,9 @@ export function AlertPanel({ alerts, selectedId, onSelect, empty = 'Nothing unus
   const hasEnded = selectedId !== null && !alerts.some(({ id }) => id === selectedId);
   return (
     <section aria-labelledby="alerts-heading">
-      <h2 id="alerts-heading">Alerts</h2>
+      <h2 id="alerts-heading" tabIndex={-1}>
+        Alerts
+      </h2>
       {hasEnded && <p className="quiet">This alert has ended.</p>}
       {alerts.length === 0 && <p className="quiet">{empty}</p>}
       <ul className="alerts" aria-label="Alerts">

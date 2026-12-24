@@ -1,7 +1,7 @@
 import type { TrackedBus } from './live/liveState';
 import { fromSnapshot, type LiveState } from './live/liveState';
 import type { LiveStore, LiveView } from './live/liveStore';
-import type { Alert, Bus, LiveSnapshot } from './shared/types';
+import type { Alert, Bus, Departure, LiveSnapshot, Stop } from './shared/types';
 
 /** Examples for tests. 08:20 UK time on 23 December 2026. */
 export const NOW = Date.UTC(2026, 11, 23, 8, 20) / 1000;
@@ -60,6 +60,34 @@ export function aGhost(changes: Partial<Alert> = {}): Alert {
     },
     ...changes,
   });
+}
+
+export function aStop(changes: Partial<Stop> = {}): Stop {
+  return {
+    id: 's1',
+    name: 'Corn Exchange',
+    lat: 53.796,
+    lon: -1.54,
+    routes: ['49', 'X6'],
+    towards: 'Bramley',
+    ...changes,
+  };
+}
+
+/** Due at 08:25. */
+export function aDeparture(changes: Partial<Departure> = {}): Departure {
+  const due = NOW + 5 * 60;
+  return {
+    tripId: 'trip1',
+    route: '49',
+    headsign: 'Bramley',
+    due,
+    expected: due,
+    busId: 'bus1',
+    status: 'onTime',
+    alertId: null,
+    ...changes,
+  };
 }
 
 export function aCity({ buses = [], alerts = [], ...changes }: Partial<LiveSnapshot> = {}): LiveState {

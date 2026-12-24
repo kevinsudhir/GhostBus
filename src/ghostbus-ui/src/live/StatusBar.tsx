@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react';
 import { count, describeAge } from '../shared/format';
 import type { LiveState } from './liveState';
 
-type Props = { city: LiveState; serverTime: () => number };
+type Props = {
+  city: LiveState;
+  serverTime: () => number;
+  /** How many buses the filters leave, or null when nothing is hidden. */
+  shown: number | null;
+};
 
-export function StatusBar({ city, serverTime }: Props) {
+export function StatusBar({ city, serverTime, shown }: Props) {
   const [now, setNow] = useState(serverTime);
   useEffect(() => {
     const timer = setInterval(() => setNow(serverTime()), 1_000);
@@ -18,6 +23,7 @@ export function StatusBar({ city, serverTime }: Props) {
     <div className="status">
       <p>{counts.join(' · ')}</p>
       <p className="quiet">{describeAge(Math.max(now, city.at) - city.at)}</p>
+      <p aria-live="polite">{shown !== null && `Filtered: showing ${count(shown, 'bus', 'buses')}.`}</p>
     </div>
   );
 }

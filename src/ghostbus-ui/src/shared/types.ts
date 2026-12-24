@@ -73,6 +73,25 @@ export type BusDetail = {
 };
 export type TrailPoint = [lon: number, lat: number, at: number];
 
+/** `towards` is where most of its buses go, because both sides of a street often have the same stop name. */
+export type Stop = { id: string; name: string; lat: number; lon: number; routes: string[]; towards: string };
+
+/** `total` can be more than the number of stops listed. */
+export type StopSearch = { total: number; stops: Stop[] };
+
+/** A bus due to leave a stop. `expected` is null when there is no bus to judge by. */
+export type Departure = {
+  tripId: string;
+  route: string;
+  headsign: string;
+  due: number;
+  expected: number | null;
+  busId: string | null;
+  status: BusStatus | null;
+  alertId: string | null;
+};
+export type StopBoard = { stop: Stop; departures: Departure[] };
+
 /** What the visitor is looking at. The map moves to it only when it was chosen from a list. */
 export type Selection = { kind: 'bus' | 'alert'; id: string; from: 'list' | 'map' };
 

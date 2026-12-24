@@ -9,13 +9,28 @@ namespace GhostBus.Web.Live;
 internal static class LiveEndpoints
 {
     private const int NextStops = 5;
+    private const int StopsListed = 20;
+    private const int DeparturesListed = 10;
     private static readonly TimeSpan TrailLength = TimeSpan.FromMinutes(10);
 
     public static void MapLiveEndpoints(this RouteGroupBuilder api)
     {
         api.MapGet("/lines/{id}", GetLineAsync).WithSummary("The path of a route, for drawing and for moving buses along it.");
         api.MapGet("/buses/{id}", GetBusAsync).WithSummary("A bus on the map now, with its next stops and recent trail.");
+        api.MapGet("/stops", SearchStops).WithSummary("Bus stops with a name that matches a search.");
+        api.MapGet("/stops/{id}", GetStop).WithSummary("A bus stop with the next buses to leave it, and any that seem to be missing.");
     }
+
+    private static StopSearchDto SearchStops(string search, LiveState live)
+    {
+        var (total, stops) = live.SearchStops(search, StopsListed);
+        return new StopSearchDto(total, [.. stops.Select(stop => stop.ToDto())]);
+    }
+
+    private static Results<Ok<StopBoardDto>, NotFound> GetStop(string id, LiveState live) =>
+        live.FindDepartures(id, DeparturesListed) is var (stop, departures)
+            ? TypedResults.Ok(new StopBoardDto(stop.ToDto(), [.. departures.Select(departure => departure.ToDto())]))
+            : TypedResults.NotFound();
 
     private static async Task<Results<Ok<LineDto>, NotFound>> GetLineAsync(
         string id, GhostBusDb db, HttpResponse response, CancellationToken ct)

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using GhostBus.Core.Detection;
 using GhostBus.Core.Geo;
+using GhostBus.Core.Stops;
 using GhostBus.Core.Timetables;
 using GhostBus.Core.Tracking;
 using GhostBus.Web.Data;
@@ -25,6 +26,14 @@ internal static class DtoMapping
     public static AlertDto ToDto(this AlertEntity alert, GhostPathDto? ghost) => new(
         alert.AlertId, alert.Kind.ToName(), alert.RouteId, alert.RouteName, alert.Message, alert.Location.Y, alert.Location.X,
         alert.RaisedAt.ToUnixTimeSeconds(), alert.ClosedAt?.ToUnixTimeSeconds(), alert.Outcome.ToName(), alert.VehicleIds, ghost);
+
+    public static StopDto ToDto(this BusStop stop) => new(
+        stop.Id, stop.Name, stop.Location.Lat, stop.Location.Lon, stop.Routes, stop.Towards);
+
+    public static DepartureDto ToDto(this Departure departure) => new(
+        departure.Trip.Key.TripId, departure.Trip.RouteName, departure.Trip.Headsign,
+        departure.Due.ToUnixTimeSeconds(), departure.Expected?.ToUnixTimeSeconds(),
+        departure.Bus?.VehicleId, departure.Bus?.Status.ToName(), departure.Ghost?.Id);
 
     /// <summary>The timetable of a missing trip, from its stored stops in order.</summary>
     public static GhostPathDto ToGhostPath(this IEnumerable<TripStopEntity> stops, string lineId, DateOnly date) => new(

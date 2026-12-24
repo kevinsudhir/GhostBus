@@ -28,6 +28,15 @@ export function count(amount: number, one: string, many = `${one}s`): string {
   return `${amount} ${amount === 1 ? one : many}`;
 }
 
+const ROUTES_NAMED = 6;
+
+/** Busy stops have dozens of routes, and naming them all would hide the stop's name. */
+export function listRoutes(routes: readonly string[]): string {
+  const others = routes.length - ROUTES_NAMED;
+  const named = routes.slice(0, ROUTES_NAMED).join(', ');
+  return `${routes.length === 1 ? 'Route' : 'Routes'} ${named}${others > 0 ? ` and ${others} more` : ''}`;
+}
+
 export function describeDelay(status: BusStatus, delaySec: number | null): string {
   if (status === 'notMatched') {
     return 'Not matched to a timetable';

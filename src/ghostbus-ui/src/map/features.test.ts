@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { TrackedBus } from '../live/liveState';
+import { nothingHidden } from '../shared/filter';
 import type { Line } from '../shared/types';
 import { aBus, aGhost, anAlert, NOW } from '../testData';
 import {
@@ -21,7 +22,7 @@ const line: Line = {
   metres: [0, 1000],
 };
 const lineOf = (id: string) => (id === 'north' ? line : undefined);
-const everything = { route: null, selection: null };
+const everything = { route: null, selection: null, hidden: nothingHidden };
 
 /** Travels the whole line in the 20 seconds around the drawn time. */
 const time = NOW - 60;
@@ -50,7 +51,7 @@ describe('busFeatures', () => {
 
   test('fades other routes when one is chosen', () => {
     const buses = [aBus(), aBus({ id: 'other', route: '1' })];
-    const { features } = busFeatures(frame({ buses }), { route: '49', selection: null }, lineOf);
+    const { features } = busFeatures(frame({ buses }), { route: '49', selection: null, hidden: nothingHidden }, lineOf);
     expect(features.map((feature) => feature.properties.opacity)).toEqual([1, 0.12]);
   });
 
@@ -58,12 +59,27 @@ describe('busFeatures', () => {
     const buses = [aBus(), aBus({ id: 'bus2' }), aBus({ id: 'bus3' })];
     const alerts = [anAlert({ id: 'bunch', busIds: ['bus1', 'bus2'] })];
     const selected = (selection: { kind: 'bus' | 'alert'; id: string }) =>
-      busFeatures(frame({ buses, alerts }), { route: null, selection: { ...selection, from: 'map' } }, lineOf)
+      busFeatures(frame({ buses, alerts }), { ...everything, selection: { ...selection, from: 'map' } }, lineOf)
         .features.filter((feature) => feature.properties.selected)
         .map((feature) => feature.properties.id);
     expect(selected({ kind: 'bus', id: 'bus3' })).toEqual(['bus3']);
     expect(selected({ kind: 'alert', id: 'bunch' })).toEqual(['bus1', 'bus2']);
   });
+});
+
+test('filters leave out buses and ghosts, but never the selected one', () => {
+  const buses = [aBus(), aBus({ id: 'late', status: 'late' })];
+  const hidden = new Set(['onTime', 'possibleGhost'] as const);
+  const drawn = (kind: 'bus' | 'alert', id: string) => {
+    const emphasis = { route: null, hidden, selection: { kind, id, from: 'map' as const } };
+    const all = frame({ buses, alerts: [aGhost()] });
+    return [...busFeatures(all, emphasis, lineOf).features, ...ghostFeatures(all, emphasis, lineOf).features].map(
+      ({ properties }) => properties.id,
+    );
+  };
+  expect(drawn('bus', 'late')).toEqual(['late']);
+  expect(drawn('bus', 'bus1')).toEqual(['bus1', 'late']);
+  expect(drawn('alert', 'ghost:1')).toEqual(['late', 'ghost:1']);
 });
 
 describe('ghostFeatures', () => {

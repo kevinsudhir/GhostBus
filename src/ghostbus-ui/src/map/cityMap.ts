@@ -7,6 +7,7 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { nothingHidden } from '../shared/filter';
 import type { Bounds, Selection, TrailPoint } from '../shared/types';
 import { addBusLayers, clickableLayers } from './busLayers';
 import {
@@ -17,6 +18,7 @@ import {
   highlightedLines,
   locate,
   nearest,
+  pointFeature,
   trailCoordinates,
 } from './features';
 import { createLineStore } from './lines';
@@ -36,7 +38,9 @@ const CLICK_MARGIN = 10;
 
 const credits = '<a href="https://www.bus-data.dft.gov.uk/">Bus Open Data Service</a>';
 
-export type CityView = Emphasis & { trail: readonly TrailPoint[] };
+export type Place = { lat: number; lon: number };
+
+export type CityView = Emphasis & { stop: Place | null; trail: readonly TrailPoint[] };
 
 type Options = {
   container: HTMLElement;
@@ -64,9 +68,10 @@ export function createCityMap({ container, style, bounds, scene, onSelect }: Opt
 
   const lines = createLineStore();
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let view: CityView = { route: null, selection: null, trail: [] };
+  let view: CityView = { route: null, selection: null, hidden: nothingHidden, stop: null, trail: [] };
   let show: ReturnType<typeof addBusLayers> | undefined;
   let shownLines = '';
+  let shownStop: Place | null = null;
   let isMoveNeeded = false;
   let isShowing = false;
   let request = 0;
@@ -89,6 +94,7 @@ export function createCityMap({ container, style, bounds, scene, onSelect }: Opt
         show('buses', buses),
         drawTrail(frame, show),
         drawRoutes(frame, show),
+        drawStop(show),
       ]);
     } finally {
       isShowing = false;
@@ -96,7 +102,7 @@ export function createCityMap({ container, style, bounds, scene, onSelect }: Opt
   }
 
   function moveToSelection(frame: Frame) {
-    const place = isMoveNeeded && view.selection ? locate(view.selection, frame, lines.get) : null;
+    const place = !isMoveNeeded ? null : view.selection ? locate(view.selection, frame, lines.get) : view.stop;
     isMoveNeeded = false;
     if (place) {
       map.easeTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), SELECTED_ZOOM), duration: 900 });
@@ -120,6 +126,14 @@ export function createCityMap({ container, style, bounds, scene, onSelect }: Opt
     }
     shownLines = key;
     return redraw('routes', collection(loaded.map((line) => lineFeature(line.points))));
+  }
+
+  function drawStop(redraw: NonNullable<typeof show>) {
+    if (view.stop === shownStop) {
+      return undefined;
+    }
+    shownStop = view.stop;
+    return redraw('stop', collection(shownStop ? [pointFeature(shownStop, {})] : []));
   }
 
   function animate(now = performance.now()) {
@@ -171,6 +185,7 @@ export function createCityMap({ container, style, bounds, scene, onSelect }: Opt
   return {
     setView(next: CityView) {
       isMoveNeeded ||= next.selection !== view.selection && next.selection?.from === 'list';
+      isMoveNeeded ||= next.stop !== view.stop && next.stop !== null;
       view = next;
       if (lessMotion.matches) {
         void draw();

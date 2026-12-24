@@ -9,18 +9,19 @@ type Props = {
   bus: TrackedBus | undefined;
   detail: BusDetail | null;
   hasFailed: boolean;
+  backTo: string;
   onClose: () => void;
 };
 
-export function BusPanel({ bus, detail, hasFailed, onClose }: Props) {
+export function BusPanel({ bus, detail, hasFailed, backTo, onClose }: Props) {
   const route = (bus ?? detail?.bus)?.route;
   const title = route ? `Bus on route ${route}` : 'Bus';
   return (
     <section aria-label={title}>
       <button type="button" className="link" onClick={onClose}>
-        Back to alerts
+        Back to {backTo}
       </button>
-      <h2>{title}</h2>
+      <h2 tabIndex={-1}>{title}</h2>
       {bus ? <Details bus={bus} detail={detail} hasFailed={hasFailed} /> : <p>This bus is no longer reporting.</p>}
     </section>
   );

@@ -24,6 +24,8 @@ Open <http://localhost:8080>. The first build takes a few minutes. After that, b
 
 - **Now:** buses follow their real routes and turn corners. Each status has its own shape as well as its own colour. Choose an alert to see why it was raised.
 - **White rings are possible ghosts.** They glide where the timetable says a bus should be.
+- **Bus stops:** search for a stop, such as Corn Exchange, to see its next buses, how late they are, and any with no sign of a bus.
+- **Filters:** choose what the map shows, or leave only the late and missing buses.
 - **Replay:** the same map at up to 60 times the speed. The marks on the timeline show when alerts happened.
 - **Routes:** which routes had the most problems, and how late they ran through the day.
 

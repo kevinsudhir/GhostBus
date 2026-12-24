@@ -1,5 +1,6 @@
 import type { Feature, FeatureCollection, Point } from 'geojson';
 import type { TrackedBus } from '../live/liveState';
+import type { Shown } from '../shared/filter';
 import type { Alert, BusStatus, Selection, TrailPoint } from '../shared/types';
 import { ghostAt, positionAt, type LineLookup } from './motion';
 
@@ -14,7 +15,12 @@ export type MapBus = Pick<TrackedBus, 'id' | 'route' | 'lineId' | 'status' | 'at
 export type Frame = { time: number; now: number; buses: Iterable<MapBus>; alerts: Iterable<Alert> };
 
 /** What stands out. Null means nothing is chosen. */
-export type Emphasis = { route: string | null; selection: Selection | null };
+export type Emphasis = {
+  route: string | null;
+  selection: Selection | null;
+  /** What the filters leave out. Something that is selected is always drawn. */
+  hidden: ReadonlySet<Shown>;
+};
 
 export type BusProperties = {
   id: string;
@@ -29,13 +35,13 @@ type LonLat = [lon: number, lat: number];
 
 export function busFeatures(
   { time, now, buses, alerts }: Frame,
-  { route, selection }: Emphasis,
+  { route, selection, hidden }: Emphasis,
   lineOf: LineLookup,
 ): FeatureCollection<Point, BusProperties> {
   const selected = selectedBuses(selection, alerts);
   const features: Feature<Point, BusProperties>[] = [];
   for (const { id, status, at, fixes, route: busRoute } of buses) {
-    const place = positionAt(fixes, time, lineOf);
+    const place = hidden.has(status) && !selected.has(id) ? null : positionAt(fixes, time, lineOf);
     if (place) {
       const opacity = route !== null && busRoute !== route ? OTHER_ROUTE_OPACITY : opacityAfter(now - at);
       features.push(pointFeature(place, { id, status, bearing: place.bearing, opacity, selected: selected.has(id) }));
@@ -47,15 +53,15 @@ export function busFeatures(
 /** Buses that should be running but have not been seen, gliding where the timetable says they should be. */
 export function ghostFeatures(
   { time, alerts }: Frame,
-  { route, selection }: Emphasis,
+  { route, selection, hidden }: Emphasis,
   lineOf: LineLookup,
 ): FeatureCollection<Point, GhostProperties> {
   const features: Feature<Point, GhostProperties>[] = [];
   for (const alert of alerts) {
-    const place = ghostPlace(alert, time, lineOf);
+    const selected = selection?.kind === 'alert' && selection.id === alert.id;
+    const place = hidden.has('possibleGhost') && !selected ? null : ghostPlace(alert, time, lineOf);
     if (place) {
       const opacity = route !== null && alert.route !== route ? OTHER_ROUTE_OPACITY : 1;
-      const selected = selection?.kind === 'alert' && selection.id === alert.id;
       features.push(pointFeature(place, { id: alert.id, opacity, selected }));
     }
   }
@@ -81,7 +87,7 @@ export function locate(
 }
 
 /** The routes to draw: those of the selection, or else every version of the chosen route. */
-export function highlightedLines({ buses, alerts }: Frame, { route, selection }: Emphasis): string[] {
+export function highlightedLines({ buses, alerts }: Frame, { route, selection }: Omit<Emphasis, 'hidden'>): string[] {
   const lines = new Set<string | null | undefined>();
   if (selection) {
     const ids = selectedBuses(selection, alerts);
@@ -148,6 +154,6 @@ function opacityAfter(silentSeconds: number): number {
   return 1 - faded * (1 - SILENT_OPACITY);
 }
 
-function pointFeature<T>({ lat, lon }: { lat: number; lon: number }, properties: T): Feature<Point, T> {
+export function pointFeature<T>({ lat, lon }: { lat: number; lon: number }, properties: T): Feature<Point, T> {
   return { type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties };
 }

@@ -1,22 +1,38 @@
 import { useState } from 'react';
-import { ghostLook, statusLooks } from '../shared/statuses';
+import { allButProblems, nothingHidden, type Shown, shownLooks } from '../shared/filter';
 import { Shape } from './Shape';
 
-const { onTime, early, late, veryLate, offRoute, notMatched } = statusLooks;
+type Props = { hidden: ReadonlySet<Shown>; onChange: (hidden: ReadonlySet<Shown>) => void };
 
-export function Legend() {
+/** Says what each shape means, and chooses which ones the map shows. */
+export function Legend({ hidden, onChange }: Props) {
   const [isOpen] = useState(() => matchMedia('(width >= 700px)').matches); // On a phone it would hide the map.
+  const isFiltered = hidden.size > 0;
+
+  function toggle(kind: Shown) {
+    const next = new Set(hidden);
+    if (!next.delete(kind)) {
+      next.add(kind);
+    }
+    onChange(next);
+  }
+
   return (
     <details className="legend" open={isOpen}>
-      <summary>Key</summary>
-      <ul aria-label="What the shapes mean">
-        {[onTime, early, late, veryLate, ghostLook, offRoute, notMatched].map((look) => (
-          <li key={look.label}>
+      <summary>Key and filters{isFiltered && ` (${hidden.size} hidden)`}</summary>
+      <fieldset>
+        <legend className="visually-hidden">Show on the map</legend>
+        {shownLooks.map(([kind, look]) => (
+          <label key={kind}>
+            <input type="checkbox" checked={!hidden.has(kind)} onChange={() => toggle(kind)} />
             <Shape look={look} />
             {look.label}
-          </li>
+          </label>
         ))}
-      </ul>
+      </fieldset>
+      <button type="button" className="link" onClick={() => onChange(isFiltered ? nothingHidden : allButProblems)}>
+        {isFiltered ? 'Show everything' : 'Only late and missing'}
+      </button>
     </details>
   );
 }

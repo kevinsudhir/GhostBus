@@ -40,3 +40,19 @@ public sealed record LineDto(string Id, double[][] Points, double[] Metres);
 public sealed record BusDetailDto(BusDto Bus, string? Headsign, NextStopDto[] NextStops, double[][] Trail);
 
 public sealed record NextStopDto(string Name, long Due);
+
+/// <param name="Routes">The routes that leave from here.</param>
+/// <param name="Towards">Where most of its buses go, to tell apart stops with the same name.</param>
+public sealed record StopDto(string Id, string Name, double Lat, double Lon, IReadOnlyList<string> Routes, string Towards);
+
+/// <param name="Total">How many stops match, which can be more than are listed.</param>
+public sealed record StopSearchDto(int Total, StopDto[] Stops);
+
+public sealed record StopBoardDto(StopDto Stop, DepartureDto[] Departures);
+
+/// <param name="Due">The timetabled time.</param>
+/// <param name="Expected">Null when there is no bus to judge by.</param>
+/// <param name="Status">How the bus is running, or null when there is no bus.</param>
+/// <param name="AlertId">The alert about this trip, when it seems to have no bus.</param>
+public sealed record DepartureDto(
+    string TripId, string Route, string Headsign, long Due, long? Expected, string? BusId, string? Status, string? AlertId);

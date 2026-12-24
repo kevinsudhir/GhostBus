@@ -218,8 +218,60 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
         Assert.Equal([-1.55, City.Line.PointAt(100).Lat, Now.AddMinutes(-5).ToUnixTimeSeconds()], detail.Trail[0]);
     }
 
+    [Fact]
+    public async Task Stops_are_found_by_name()
+    {
+        await Live.BeginAsync(_run, _timetable, [], [], [], CancellationToken.None);
+
+        var found = await _app.CreateClient().GetFromJsonAsync<StopSearchDto>("/api/stops?search=mid%20st");
+
+        Assert.Equal(1, found!.Total);
+        var stop = Assert.Single(found.Stops);
+        Assert.Equal(("s2", "Mid Street, stop B", 53.805, -1.55, "North Road"), (stop.Id, stop.Name, stop.Lat, stop.Lon, stop.Towards));
+        Assert.Equal(["49"], stop.Routes);
+    }
+
+    [Fact]
+    public async Task Stop_lists_its_next_buses_with_how_they_are_running()
+    {
+        await Live.BeginAsync(_run, _timetable, [], [], [], CancellationToken.None);
+        await PublishAsync([Bus("bus1", 300)]);
+
+        var board = await _app.CreateClient().GetFromJsonAsync<StopBoardDto>("/api/stops/s2");
+
+        var departure = Assert.Single(board!.Departures);
+        Assert.Equal(("city", "49", "North Road", "bus1"), (departure.TripId, departure.Route, departure.Headsign, departure.BusId));
+        Assert.Equal(Now.AddMinutes(1).ToUnixTimeSeconds(), departure.Due);
+        Assert.InRange(departure.Expected!.Value - departure.Due, 60, 120); // It is a little behind, which still counts as on time.
+        Assert.Equal(("onTime", null), (departure.Status, departure.AlertId));
+    }
+
+    [Fact]
+    public async Task Stop_points_to_the_alert_about_a_missing_bus()
+    {
+        var ghost = new Alert("ghost:1", AlertKind.PossibleGhost, "r1", "49", "No sign of this bus", City.Line.PointAt(0), Now, null,
+            AlertOutcome.Open, City.Key, []);
+        await Live.BeginAsync(_run, _timetable, [], [], [], CancellationToken.None);
+        await PublishAsync([], alerts: [ghost]);
+
+        var board = await _app.CreateClient().GetFromJsonAsync<StopBoardDto>("/api/stops/s2");
+
+        var departure = Assert.Single(board!.Departures);
+        Assert.Equal((null, null, "ghost:1"), (departure.Expected, departure.BusId, departure.AlertId));
+    }
+
+    [Fact]
+    public async Task Before_the_first_data_there_are_no_stops()
+    {
+        var client = _app.CreateClient();
+
+        Assert.Equal(0, (await client.GetFromJsonAsync<StopSearchDto>("/api/stops?search=mid"))!.Total);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/stops/s2")).StatusCode);
+    }
+
     [Theory]
     [InlineData("/api/buses/unknown")]
+    [InlineData("/api/stops/unknown")]
     [InlineData("/api/lines/unknown")]
     [InlineData("/api/nothing-here")]
     public async Task Unknown_things_return_404_with_problem_details(string address)

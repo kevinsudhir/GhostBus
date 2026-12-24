@@ -7,7 +7,7 @@ const OUTLINE = '#07120d';
 const ICON_SIZE = 28; // CSS pixels
 const PIXEL_RATIO = 2;
 
-const sources = ['routes', 'trail', 'buses', 'ghosts'] as const;
+const sources = ['routes', 'trail', 'stop', 'buses', 'ghosts'] as const;
 export type MovingSource = (typeof sources)[number];
 
 export const clickableLayers = ['buses', 'ghosts'];
@@ -46,6 +46,18 @@ export function addBusLayers(map: MapLibreMap): (source: MovingSource, data: Fea
     canvas.lineWidth = 2.5;
     canvas.strokeStyle = ghostLook.colour;
     canvas.stroke(new Path2D(ghostLook.path));
+  });
+  addIcon(map, 'stop', (canvas) => {
+    // A flag on a pole, with the foot of the pole at the stop.
+    const flag = new Path2D('M0 0V-13H10V-6H0');
+    canvas.lineWidth = 5;
+    canvas.strokeStyle = OUTLINE;
+    canvas.stroke(flag);
+    canvas.lineWidth = 2;
+    canvas.strokeStyle = HIGHLIGHT;
+    canvas.stroke(flag);
+    canvas.fillStyle = HIGHLIGHT;
+    canvas.fill(flag);
   });
   addIcon(map, 'heading', (canvas) => {
     canvas.fillStyle = HIGHLIGHT;
@@ -126,6 +138,12 @@ export function addBusLayers(map: MapLibreMap): (source: MovingSource, data: Fea
       'symbol-sort-key': drawOrder,
     },
     paint: { 'icon-opacity': ['get', 'opacity'] },
+  });
+  map.addLayer({
+    id: 'stop',
+    type: 'symbol',
+    source: 'stop',
+    layout: { 'icon-image': 'stop', 'icon-size': 1.3, 'icon-allow-overlap': true, 'icon-ignore-placement': true },
   });
   map.addLayer({
     id: 'ghosts',
