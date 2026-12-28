@@ -2,7 +2,7 @@
 
 **Context.** People should be able to try GhostBus without installing anything, on a link that is always quick. Running the application and its database for that costs about $6 a month, whether or not anyone visits.
 
-**Decision.** Build the user interface a second time, so that it plays the recording by itself in the browser. The application's answers are saved in `data/demo/results.json.gz`, and the build puts them beside the page as files.
+**Decision.** Build the user interface a second time, so that it plays the recording by itself in the browser. The application's answers are saved in `src/ghostbus-ui/recorded/results.json.gz`, and the build puts them beside the page as files.
 
 **Why.** It is free to host, there is nothing to wake up, and no visitor can affect another. The results are still the application's own: a check in CI runs the application and fails if the saved answers differ from what it says now.
 

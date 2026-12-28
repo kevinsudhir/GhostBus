@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config';
 import { recordedAddress } from './src/shared/recordedAddress.ts';
 
 const server = process.env.GHOSTBUS_SERVER ?? 'http://127.0.0.1:5000';
-const results = new URL('../../data/demo/results.json.gz', import.meta.url);
+const results = new URL('./recorded/results.json.gz', import.meta.url);
 
 /** Puts the saved answers beside the page, so that it needs no server. */
 function savedResults(): Plugin {

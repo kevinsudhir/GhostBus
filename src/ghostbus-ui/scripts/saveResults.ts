@@ -11,7 +11,7 @@ import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { partAddress, partCount } from '../src/replay/replayParts.ts';
 import type { Line, LiveSnapshot, ProblemRoutes, ReplayRun, ReplaySeries } from '../src/shared/types.ts';
 
-const FILE = new URL('../../../data/demo/results.json.gz', import.meta.url);
+const FILE = new URL('../recorded/results.json.gz', import.meta.url);
 const TOGETHER = 6;
 
 const [server, option] = process.argv.slice(2);
