@@ -48,11 +48,22 @@ describe('status', () => {
   });
 
   test.each([
-    ['recorded', 'Recorded data'],
+    ['recorded', 'Recorded data, 23 December 2026'],
     ['live', 'Live'],
   ] as const)('%s mode is labelled', (mode, label) => {
     open(connected(aCity({ mode })));
     expect(screen.getByText(label)).toBeDefined();
+  });
+
+  test('a recording has no date until its first data arrives', () => {
+    open(connected(aCity({ mode: 'recorded', at: BEFORE_ANY_DATA, now: BEFORE_ANY_DATA })));
+    expect(screen.getByText('Recorded data')).toBeDefined();
+  });
+
+  test('a recording shows its own time, and never says it was just updated', () => {
+    open(connected(aCity({ mode: 'recorded' })), 12);
+    expect(screen.getByText('Showing 08:20 on 23 December 2026')).toBeDefined();
+    expect(screen.queryByText(/Updated/)).toBeNull();
   });
 
   test('before the first data, it only asks the visitor to wait', () => {
@@ -64,7 +75,7 @@ describe('status', () => {
   });
 
   test('shows how old the data is', () => {
-    open(connected(), 12);
+    open(connected(aCity({ mode: 'live' })), 12);
     expect(screen.getByText('Updated 12 seconds ago')).toBeDefined();
   });
 

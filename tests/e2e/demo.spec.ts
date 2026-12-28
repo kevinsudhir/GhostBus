@@ -22,7 +22,7 @@ test('the demo opens, buses move, and alerts and the replay work', async ({ page
 
   await test.step('at least 50 buses are shown', async () => {
     await page.goto('/');
-    await expect(page.getByText('Recorded data')).toBeVisible();
+    await expect(page.getByText('Recorded data, 23 December 2026')).toBeVisible({ timeout: 90_000 });
     await expect
       .poll(async () => Number.parseInt((await page.locator('.status').textContent()) ?? '', 10), { timeout: 90_000 })
       .toBeGreaterThanOrEqual(50);

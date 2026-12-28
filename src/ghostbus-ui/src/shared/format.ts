@@ -6,6 +6,17 @@ export function ukTime(unixSeconds: number): string {
   return ukClock.format(unixSeconds * 1000);
 }
 
+const ukDates = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/London',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+export function ukDate(unixSeconds: number): string {
+  return ukDates.format(unixSeconds * 1000);
+}
+
 const longDates = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
   weekday: 'long',

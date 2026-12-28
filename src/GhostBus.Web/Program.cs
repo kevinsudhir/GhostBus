@@ -9,16 +9,24 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContextFactory<GhostBusDb>(options => options.UseGhostBusDatabase(
     builder.Configuration.GetConnectionString("GhostBus")
     ?? throw new InvalidOperationException("Set ConnectionStrings:GhostBus to the database's address.")));
+var hosting = builder.Configuration.GetSection(HostingOptions.Section).Get<HostingOptions>() ?? new HostingOptions();
 builder.Services.AddSettings();
-builder.Services.AddTracking(builder.Configuration["BODS_API_KEY"]);
+builder.Services.AddTracking(hosting.RecordingOnly ? null : builder.Configuration["BODS_API_KEY"]);
 builder.Services.AddApi();
+builder.Services.AddVisitorAddresses(hosting.VisitorAddressHeader);
 
 var app = builder.Build();
+
+if (hosting.VisitorAddressHeader is not null)
+{
+    app.UseForwardedHeaders();
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseResponseCompression();
 app.UseRateLimiter();
+app.UseOutputCache();
 app.UseUserInterface();
 
 app.MapHealthChecks("/health");

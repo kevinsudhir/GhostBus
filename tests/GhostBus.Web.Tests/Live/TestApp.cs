@@ -15,8 +15,16 @@ namespace GhostBus.Web.Tests.Live;
 internal sealed class TestApp(DbContextOptions<GhostBusDb> database, params (string Key, string Value)[] settings)
     : WebApplicationFactory<LiveState> // Any type from the application identifies it.
 {
-    public HubConnection ConnectToHub() => new HubConnectionBuilder()
-        .WithUrl(new Uri(Server.BaseAddress, "hubs/city"), options => options.HttpMessageHandlerFactory = _ => Server.CreateHandler())
+    /// <param name="visitorAddress">Where the visitor is, as a proxy would report it.</param>
+    public HubConnection ConnectToHub(string? visitorAddress = null) => new HubConnectionBuilder()
+        .WithUrl(new Uri(Server.BaseAddress, "hubs/city"), options =>
+        {
+            options.HttpMessageHandlerFactory = _ => Server.CreateHandler();
+            if (visitorAddress is not null)
+            {
+                options.Headers.Add("X-Real-IP", visitorAddress);
+            }
+        })
         .Build();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

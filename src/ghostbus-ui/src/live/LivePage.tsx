@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { BusMap } from '../map/BusMap';
 import { liveScene } from '../map/scene';
 import { nothingHidden, type Shown } from '../shared/filter';
+import { ukDate } from '../shared/format';
 import { PageHeader } from '../shared/PageHeader';
 import { SkipLink } from '../shared/SkipLink';
 import type { BusDetail, Selection, Stop, StopSearch } from '../shared/types';
@@ -11,6 +12,7 @@ import { AlertPanel } from './AlertPanel';
 import { BusList } from './BusList';
 import { BusPanel } from './BusPanel';
 import { Legend } from './Legend';
+import type { LiveState } from './liveState';
 import type { LiveStore, LiveView } from './liveStore';
 import { Search } from './Search';
 import { StatusBar } from './StatusBar';
@@ -78,10 +80,7 @@ export function LivePage({ store }: { store: LiveStore }) {
             onSelect={setSelection}
           />
         )}
-        <PageHeader
-          title={city?.city ?? 'GhostBus'}
-          subtitle={city ? (city.mode === 'recorded' ? 'Recorded data' : 'Live') : undefined}
-        />
+        <PageHeader title={city?.city ?? 'GhostBus'} subtitle={city ? describeSource(city) : undefined} />
         <Legend hidden={hidden} onChange={setHidden} />
       </div>
       <aside className="panel" id="panel" tabIndex={-1} aria-label="Buses and alerts">
@@ -142,6 +141,13 @@ export function LivePage({ store }: { store: LiveStore }) {
 
 function isRoute(route: string | null, searched: string): boolean {
   return route?.toLowerCase() === searched.toLowerCase();
+}
+
+function describeSource({ mode, at }: LiveState): string {
+  if (mode === 'live') {
+    return 'Live';
+  }
+  return at > 0 ? `Recorded data, ${ukDate(at)}` : 'Recorded data';
 }
 
 function noticeFor({ connection, city }: LiveView): string | null {

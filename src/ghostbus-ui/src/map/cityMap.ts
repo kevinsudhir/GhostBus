@@ -36,7 +36,9 @@ const MOVE_EVERY_MS = 66;
 /** Fingers are less precise than a mouse. */
 const CLICK_MARGIN = 10;
 
-const credits = '<a href="https://www.bus-data.dft.gov.uk/">Bus Open Data Service</a>';
+const credits =
+  '<a href="https://www.bus-data.dft.gov.uk/">Bus Open Data Service</a> ' +
+  '(<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>)';
 
 export type Place = { lat: number; lon: number };
 

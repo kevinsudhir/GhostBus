@@ -113,6 +113,8 @@ dotnet run --project src/GhostBus.Web
 
 Then, in another terminal, run `npm ci` and `npm run dev` in `src/ghostbus-ui`, and open <http://localhost:5173>. The API is described at `/openapi/v1.json`.
 
+To put the recorded demo online for others to try, see [hosting](docs/hosting.md).
+
 ## Data credits
 
 - Bus positions and timetables: [Bus Open Data Service](https://www.bus-data.dft.gov.uk/), Department for Transport. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). The timetable has been cut down to one city and a few days.

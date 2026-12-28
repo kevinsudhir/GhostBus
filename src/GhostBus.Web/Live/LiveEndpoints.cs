@@ -15,7 +15,9 @@ internal static class LiveEndpoints
 
     public static void MapLiveEndpoints(this RouteGroupBuilder api)
     {
-        api.MapGet("/lines/{id}", GetLineAsync).WithSummary("The path of a route, for drawing and for moving buses along it.");
+        // Every new visitor loads hundreds of lines, and they never change, so each is read from the database once.
+        api.MapGet("/lines/{id}", GetLineAsync).WithSummary("The path of a route, for drawing and for moving buses along it.")
+            .CacheOutput(policy => policy.Expire(TimeSpan.FromDays(1)).SetVaryByQuery([]).SetVaryByHost(false));
         api.MapGet("/buses/{id}", GetBusAsync).WithSummary("A bus on the map now, with its next stops and recent trail.");
         api.MapGet("/stops", SearchStops).WithSummary("Bus stops with a name that matches a search.");
         api.MapGet("/stops/{id}", GetStop).WithSummary("A bus stop with the next buses to leave it, and any that seem to be missing.");

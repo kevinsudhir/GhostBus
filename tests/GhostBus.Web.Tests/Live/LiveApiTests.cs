@@ -196,6 +196,20 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Line_is_read_from_the_database_once_however_many_visitors_ask_for_it()
+    {
+        var client = _app.CreateClient();
+        var first = await client.GetStringAsync($"/api/lines/{City.LineId}");
+        await using (var db = new GhostBusDb(_database))
+        {
+            await db.RouteLines.ExecuteDeleteAsync();
+        }
+
+        // Adding something to the address must not get around it.
+        Assert.Equal(first, await client.GetStringAsync($"/api/lines/{City.LineId}?visitor=2"));
+    }
+
+    [Fact]
     public async Task Bus_detail_has_next_stops_and_a_recent_trail()
     {
         await Live.BeginAsync(_run, _timetable, [Bus("bus1", 300)], [], [], CancellationToken.None);
@@ -312,6 +326,95 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Behind_a_proxy_each_visitor_has_their_own_limit()
+    {
+        await using var app = new TestApp(_database, ("Hosting:VisitorAddressHeader", "X-Real-IP"));
+        var (busy, other) = (VisitorFrom(app, "203.0.113.1"), VisitorFrom(app, "203.0.113.2"));
+        for (var i = 0; i < 100; i++)
+        {
+            await busy.GetAsync("/api/buses/unknown");
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await busy.GetAsync("/api/buses/unknown")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/api/buses/unknown")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Without_a_proxy_a_visitor_cannot_avoid_the_limit_by_naming_another_address()
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            await VisitorFrom(_app, $"203.0.113.{i}").GetAsync("/api/buses/unknown");
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await VisitorFrom(_app, "203.0.113.200").GetAsync("/api/buses/unknown")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_visitor_can_open_only_so_many_maps_at_once()
+    {
+        await using var app = new TestApp(_database, ("Hosting:VisitorAddressHeader", "X-Real-IP"));
+        var open = new List<HubConnection>();
+        try
+        {
+            for (var i = 0; i < 20; i++)
+            {
+                open.Add(app.ConnectToHub("203.0.113.1"));
+                await open[^1].StartAsync();
+            }
+
+            await using var oneTooMany = app.ConnectToHub("203.0.113.1");
+            await Assert.ThrowsAsync<AggregateException>(() => oneTooMany.StartAsync());
+            await using var someoneElse = app.ConnectToHub("203.0.113.2");
+            await someoneElse.StartAsync();
+
+            // Closing one makes room again.
+            await open[0].DisposeAsync();
+            await using var next = app.ConnectToHub("203.0.113.1");
+            await StartWhenThereIsRoomAsync(next);
+        }
+        finally
+        {
+            foreach (var hub in open)
+            {
+                await hub.DisposeAsync();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task A_map_that_keeps_asking_for_the_whole_picture_is_disconnected()
+    {
+        await using var greedy = _app.ConnectToHub();
+        await using var other = _app.ConnectToHub();
+        var closed = new TaskCompletionSource();
+        greedy.Closed += _ =>
+        {
+            closed.TrySetResult();
+            return Task.CompletedTask;
+        };
+        await greedy.StartAsync();
+        await other.StartAsync();
+        for (var i = 0; i < 10; i++)
+        {
+            await greedy.InvokeAsync<LiveSnapshotDto>("GetSnapshot");
+        }
+
+        await Assert.ThrowsAnyAsync<Exception>(() => greedy.InvokeAsync<LiveSnapshotDto>("GetSnapshot"));
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await other.InvokeAsync<LiveSnapshotDto>("GetSnapshot");
+    }
+
+    [Fact]
+    public async Task A_recording_only_site_ignores_a_key()
+    {
+        await using var app = new TestApp(_database, ("Hosting:RecordingOnly", "true"), ("BODS_API_KEY", "a-key"));
+
+        Assert.Equal("recorded", app.Services.GetRequiredService<LiveState>().Snapshot().Mode);
+        Assert.Null(app.Services.GetService<BodsClient>());
+    }
+
+    [Fact]
     public async Task A_first_visit_can_load_every_route_line_at_once()
     {
         var client = _app.CreateClient();
@@ -349,6 +452,30 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
         var document = await _app.CreateClient().GetStringAsync("/openapi/v1.json");
 
         Assert.Contains("/api/buses/{id}", document, StringComparison.Ordinal);
+    }
+
+    /// <summary>Tries again like a browser does, because the server notices a moment later that a map has closed.</summary>
+    private static async Task StartWhenThereIsRoomAsync(HubConnection hub)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await hub.StartAsync();
+                return;
+            }
+            catch (AggregateException) when (attempt < 50)
+            {
+                await Task.Delay(100);
+            }
+        }
+    }
+
+    private static HttpClient VisitorFrom(TestApp app, string address)
+    {
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Real-IP", address);
+        return client;
     }
 
     private Task PublishAsync(BusState[] changed, string[]? removed = null, Alert[]? alerts = null) => Live.PublishAsync(
