@@ -122,6 +122,7 @@ public sealed partial class TrackingService(
             await db.Runs.Where(run => run.Kind == RunKind.DemoLoop).ExecuteDeleteAsync(ct);
             var run = await AddRunAsync(db, RunKind.DemoLoop, date, visibleFrom, versionId, ct);
             await processor.RunAsync(run, PlayRecording(speed: 1), sink, ct);
+            await sink.EndRecordingAsync(ct); // The next start takes up to a minute, and the buses stand still until then.
         }
     }
 
@@ -201,5 +202,7 @@ public sealed partial class TrackingService(
             CancellationToken ct) => Task.CompletedTask;
 
         public Task PublishAsync(CityUpdate update, FeedProblem problem, CancellationToken ct) => Task.CompletedTask;
+
+        public Task EndRecordingAsync(CancellationToken ct) => Task.CompletedTask;
     }
 }

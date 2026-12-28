@@ -52,6 +52,14 @@ public sealed class TrackingServiceTests(DatabaseFixture server) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Visitors_are_told_when_the_recording_ends_and_before_it_starts_again()
+    {
+        var sink = await RunDemoUntilAsync(sink => sink.Begun.Count == 2);
+
+        Assert.Equal([1], sink.EndedAfter);
+    }
+
+    [Fact]
     public async Task Prepared_replay_is_used_again_the_next_time_the_application_starts()
     {
         await RunDemoUntilAsync(sink => sink.Published.Count == 1);

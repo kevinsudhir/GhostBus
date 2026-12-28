@@ -15,6 +15,9 @@ internal sealed class RecordingSink(Action<RecordingSink>? onChange = null) : IU
 
     public List<CityUpdate> Published { get; } = [];
 
+    /// <summary>How many runs had begun each time a recording ended.</summary>
+    public List<int> EndedAfter { get; } = [];
+
     public Task BeginAsync(
         RunEntity run,
         ITimetable timetable,
@@ -32,6 +35,12 @@ internal sealed class RecordingSink(Action<RecordingSink>? onChange = null) : IU
     {
         Published.Add(update);
         onChange?.Invoke(this);
+        return Task.CompletedTask;
+    }
+
+    public Task EndRecordingAsync(CancellationToken ct)
+    {
+        EndedAfter.Add(Begun.Count);
         return Task.CompletedTask;
     }
 }

@@ -76,6 +76,19 @@ public sealed class LiveState(IHubContext<CityHub> hub, CityOptions city, Tracki
         return hub.Clients.All.SendAsync(CityHub.UpdateEvent, message, ct);
     }
 
+    public Task EndRecordingAsync(CancellationToken ct)
+    {
+        LiveUpdateDto message;
+        lock (_lock)
+        {
+            _seq++;
+            _notice = "The recording has ended. It starts again in a moment.";
+            message = new LiveUpdateDto(_seq, _at.ToUnixTimeSeconds(), [], [], [], _notice);
+        }
+
+        return hub.Clients.All.SendAsync(CityHub.UpdateEvent, message, ct);
+    }
+
     public LiveSnapshotDto Snapshot()
     {
         lock (_lock)

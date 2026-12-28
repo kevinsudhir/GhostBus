@@ -157,6 +157,30 @@ public sealed class LiveApiTests(DatabaseFixture server) : IAsyncLifetime
         Assert.Empty(Live.Snapshot().Alerts);
     }
 
+    [Fact]
+    public async Task When_the_recording_ends_the_buses_stay_and_visitors_are_told_it_starts_again()
+    {
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200)], [], [], CancellationToken.None);
+        await PublishAsync([]);
+        await using var hub = _app.ConnectToHub();
+        var updates = Channel.CreateUnbounded<LiveUpdateDto>();
+        hub.On<LiveUpdateDto>("update", update => updates.Writer.TryWrite(update));
+        await hub.StartAsync();
+        var before = await hub.InvokeAsync<LiveSnapshotDto>("GetSnapshot");
+
+        await Live.EndRecordingAsync(CancellationToken.None);
+
+        const string Notice = "The recording has ended. It starts again in a moment.";
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var update = await updates.Reader.ReadAsync(timeout.Token);
+        Assert.Equal((before.Seq + 1, before.At, Notice), (update.Seq, update.At, update.Notice));
+        Assert.Equal(Notice, Live.Snapshot().Notice);
+        Assert.Single(Live.Snapshot().Buses);
+
+        await Live.BeginAsync(_run, _timetable, [Bus("bus1", 200)], [], [], CancellationToken.None);
+        Assert.Null(Live.Snapshot().Notice);
+    }
+
     [Theory]
     [InlineData(FeedProblem.KeyRejected, true, "op1", "The bus data key was not accepted. Check BODS_API_KEY.")]
     [InlineData(FeedProblem.Unavailable, true, "op1", "Live data has stopped arriving. Ghost bus checks are paused.")]

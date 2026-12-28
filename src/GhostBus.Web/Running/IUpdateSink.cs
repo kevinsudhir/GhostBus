@@ -21,4 +21,7 @@ public interface IUpdateSink
         CancellationToken ct);
 
     Task PublishAsync(CityUpdate update, FeedProblem problem, CancellationToken ct);
+
+    /// <summary>The recording is over. The last picture stays until the next run begins.</summary>
+    Task EndRecordingAsync(CancellationToken ct);
 }
