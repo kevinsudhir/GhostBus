@@ -52,3 +52,12 @@ test('stops at the end, and playing again starts from the beginning', () => {
   clock.play(200);
   expect(clock.time(201)).toBe(1060);
 });
+
+test('a clock that loops starts again at the end, and keeps playing', () => {
+  const clock = new ReplayClock(1000, 2000, 20, true);
+  clock.play(0);
+  expect(clock.time(49)).toBe(1980);
+  expect(clock.time(51)).toBe(1000);
+  expect(clock.isPlaying).toBe(true);
+  expect(clock.time(52)).toBe(1020);
+});

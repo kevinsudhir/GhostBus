@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getData } from './getData';
 
 export type Loaded<T> = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; value: T };
 
@@ -13,7 +14,7 @@ export function useLoaded<T>(address: string | null): Loaded<T> {
 
     let isCurrent = true;
     const show = (loaded: Loaded<T>) => isCurrent && setResult({ address, loaded });
-    fetch(address)
+    getData(address)
       .then(async (response) =>
         show(response.ok ? { state: 'ready', value: (await response.json()) as T } : { state: 'failed' }),
       )

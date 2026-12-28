@@ -10,10 +10,16 @@ const TICK_MS = 250;
 
 export type PlayerState = { time: number; isPlaying: boolean; isWaiting: boolean; speed: number };
 
+type Options = { startPlaying: boolean; speed?: Speed; loops?: boolean };
+
 /** Plays one finished day. Each visitor has their own. */
-export function createReplayPlayer(run: ReplayRun, alerts: readonly Alert[], startPlaying: boolean) {
-  const clock = new ReplayClock(run.from, run.to, 20);
-  const loader = createReplayLoader(run.id, run);
+export function createReplayPlayer(
+  run: ReplayRun,
+  alerts: readonly Alert[],
+  { startPlaying, speed = 20, loops = false }: Options,
+) {
+  const clock = new ReplayClock(run.from, run.to, speed, loops);
+  const loader = createReplayLoader(run);
   const listeners = new Set<() => void>();
   let state: PlayerState = { time: run.from, isPlaying: startPlaying, isWaiting: true, speed: clock.speed };
 
@@ -55,7 +61,7 @@ export function createReplayPlayer(run: ReplayRun, alerts: readonly Alert[], sta
     getState: () => state,
     play: () => change((now) => clock.play(now)),
     pause: () => change((now) => clock.pause(now)),
-    setSpeed: (speed: Speed) => change((now) => clock.setSpeed(speed, now)),
+    setSpeed: (chosen: Speed) => change((now) => clock.setSpeed(chosen, now)),
     seek: (time: number) => change((now) => clock.seek(time, now)),
 
     /** Runs until the returned function is called. */

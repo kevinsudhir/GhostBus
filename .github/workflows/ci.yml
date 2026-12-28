@@ -60,7 +60,7 @@ jobs:
       - name: Test
         run: npm test -- --run
       - name: Build
-        run: npm run build
+        run: npm run build && npm run build:recorded
 
   demo:
     name: Demo in a browser
@@ -83,6 +83,15 @@ jobs:
       - name: Test
         working-directory: tests/e2e
         run: npm run format:check && npm test
+      - name: Check that the demo without a server shows what the code does now
+        working-directory: src/ghostbus-ui
+        run: npm ci && npm run results -- http://localhost:8080 --check
+      - name: Test the demo without a server
+        working-directory: src/ghostbus-ui
+        run: |
+          npm run build:recorded
+          npm run preview:recorded &
+          cd ../../tests/e2e && RECORDED_ADDRESS=http://localhost:4173/ npx playwright test recorded
       - name: Show logs
         if: failure()
         run: docker compose logs

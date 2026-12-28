@@ -7,5 +7,5 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error"
   },
-  "ignorePatterns": ["dist"]
+  "ignorePatterns": ["dist", "dist-recorded"]
 }

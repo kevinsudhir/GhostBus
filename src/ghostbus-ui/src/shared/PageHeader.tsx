@@ -1,8 +1,9 @@
 import { NavLink } from 'react-router';
+import { isRecorded } from './recorded';
 
 type Props = { title: string; subtitle?: string | undefined };
 
-/** The city as a destination blind, with the three places to go. */
+/** The city as a destination blind, with the places to go. */
 export function PageHeader({ title, subtitle }: Props) {
   return (
     <header className="blind">
@@ -10,9 +11,9 @@ export function PageHeader({ title, subtitle }: Props) {
       {subtitle && <p>{subtitle}</p>}
       <nav aria-label="Pages">
         <NavLink to="/" end>
-          Now
+          {isRecorded ? 'Replay' : 'Now'}
         </NavLink>
-        <NavLink to="/replay">Replay</NavLink>
+        {!isRecorded && <NavLink to="/replay">Replay</NavLink>}
         <NavLink to="/routes">Routes</NavLink>
       </nav>
     </header>

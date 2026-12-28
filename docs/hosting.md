@@ -1,10 +1,27 @@
 # Putting the recorded demo online
 
-The public copy plays the recording in a loop. It never uses live data, and it ignores a Bus Open Data Service key even if one is set. These steps are for [Railway](https://railway.com), but any host that runs containers will do.
+There are two ways. [Why there is one without a server](decisions/008-a-demo-without-a-server.md).
+
+## Without a server
+
+The page plays the recording by itself in the browser. In `src/ghostbus-ui`:
+
+```shell
+npm ci
+npm run build:recorded
+```
+
+Put the `dist-recorded` folder on any host for plain files, in any folder of a website.
+
+After changing the rules or the recording, start the demo with `docker compose up --build`, and save its answers again with `npm run results -- http://localhost:8080`. Adding `--check` only compares them, which is what CI does.
+
+## With the application
+
+This copy plays the recording in a loop. It never uses live data, and it ignores a Bus Open Data Service key even if one is set. These steps are for [Railway](https://railway.com), but any host that runs containers will do.
 
 Everyone sees the same moment of the recording, like a television channel. Visitors can only read, so nobody can change it for anyone else.
 
-## Settings for a public copy
+### Settings for a public copy
 
 | Setting | Value | Why |
 |---|---|---|
@@ -13,7 +30,7 @@ Everyone sees the same moment of the recording, like a television channel. Visit
 
 Only set the header if the host's proxy always writes it, because the application believes it. Railway's does.
 
-## Limits for each visitor
+### Limits for each visitor
 
 | What | Limit |
 |---|---|
@@ -22,7 +39,7 @@ Only set the header if the host's proxy always writes it, because the applicatio
 | API requests | 100 in 10 seconds |
 | Route lines, which a first visit loads together | 1,000 in 10 seconds |
 
-## On Railway
+### On Railway
 
 Create one project with two services, both in Amsterdam (EU West), with one copy of each.
 

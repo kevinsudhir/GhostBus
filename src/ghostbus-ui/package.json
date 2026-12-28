@@ -9,6 +9,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:recorded": "tsc -b && vite build --mode recorded",
+    "preview:recorded": "vite preview --mode recorded --port 4173 --strictPort",
+    "results": "node scripts/saveResults.ts",
     "lint": "oxlint --deny-warnings",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

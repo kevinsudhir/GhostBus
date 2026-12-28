@@ -28,7 +28,7 @@ const series = (points: ReplaySeries['points'], changes: Partial<ReplaySeries> =
 });
 
 const starts = () => requests.map((request) => request.from);
-const newLoader = () => createReplayLoader('run', { from: FROM, to: TO }, load);
+const newLoader = () => createReplayLoader({ id: 'run', from: FROM, to: TO }, load);
 
 beforeEach(() => {
   requests = [];

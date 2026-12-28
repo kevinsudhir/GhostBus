@@ -6,6 +6,7 @@
 .superpowers
 .claude
 data/raw
+data/demo/results.json.gz
 docs
 tests
 tools

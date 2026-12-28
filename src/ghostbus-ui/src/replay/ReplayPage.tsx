@@ -4,9 +4,10 @@ import { Legend } from '../live/Legend';
 import type { LiveStore } from '../live/liveStore';
 import { Shape } from '../live/Shape';
 import { BusMap } from '../map/BusMap';
-import { longDate, ukTime } from '../shared/format';
+import { longDate, ukDate, ukTime } from '../shared/format';
 import { nothingHidden, type Shown } from '../shared/filter';
 import { PageHeader } from '../shared/PageHeader';
+import { isRecorded } from '../shared/recorded';
 import { SkipLink } from '../shared/SkipLink';
 import { statusLooks } from '../shared/statuses';
 import type { Alert, Bounds, ReplayRun, Selection } from '../shared/types';
@@ -55,6 +56,15 @@ export function ReplayPage({ store }: { store: LiveStore }) {
   );
 }
 
+function AboutDemo() {
+  return (
+    <p className="quiet">
+      GhostBus, a .NET application, worked out these results from real bus data. This page plays them back.{' '}
+      <a href="https://github.com/kevinsudhir/GhostBus">See the code on GitHub</a>
+    </p>
+  );
+}
+
 type ReplayProps = {
   cityName: string;
   bounds: Bounds;
@@ -66,7 +76,10 @@ type ReplayProps = {
 
 function Replay({ cityName, bounds, run, alerts, days, onChooseDay }: ReplayProps) {
   const [player] = useState(() =>
-    createReplayPlayer(run, alerts, !matchMedia('(prefers-reduced-motion: reduce)').matches),
+    createReplayPlayer(run, alerts, {
+      startPlaying: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+      ...(isRecorded && { speed: 5, loops: true }),
+    }),
   );
   useEffect(() => player.start(), [player]);
   const { time, isWaiting } = useSyncExternalStore(player.subscribe, player.getState);
@@ -88,7 +101,7 @@ function Replay({ cityName, bounds, run, alerts, days, onChooseDay }: ReplayProp
           trail={noTrail}
           onSelect={setSelection}
         />
-        <PageHeader title={cityName} subtitle="Replay" />
+        <PageHeader title={cityName} subtitle={isRecorded ? `Recorded data, ${ukDate(run.from)}` : 'Replay'} />
         <Legend hidden={hidden} onChange={setHidden} />
       </div>
       <aside className="panel" id="panel" tabIndex={-1} aria-label="Replay controls and alerts">
@@ -115,6 +128,7 @@ function Replay({ cityName, bounds, run, alerts, days, onChooseDay }: ReplayProp
           onSelect={(alert) => setSelection(alert && { kind: 'alert', id: alert.id, from: 'list' })}
           empty="Nothing unusual at this time."
         />
+        {isRecorded && <AboutDemo />}
       </aside>
     </main>
   );

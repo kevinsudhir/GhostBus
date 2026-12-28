@@ -1,7 +1,8 @@
 import type { MapBus } from '../map/features';
+import { getData } from '../shared/getData';
 import type { BusStatus, Fix, ReplayRun, ReplaySeries } from '../shared/types';
+import { PART_SECONDS, partAddress, partCount } from './replayParts';
 
-const PART_SECONDS = 300;
 const LOOK_AHEAD_SECONDS = 60; // A bus is drawn on its way to its next position, so that must have arrived too.
 const SILENT_SECONDS = 300;
 const RETRY_MS = 1_000;
@@ -13,23 +14,20 @@ type Part = { series?: readonly ReplaySeries[]; request: AbortController };
 
 /** Loads a replay in five-minute parts, a little before each is needed. */
 export function createReplayLoader(
-  runId: string,
-  { from, to }: Pick<ReplayRun, 'from' | 'to'>,
-  load: (address: string, options: RequestInit) => Promise<Response> = (address, options) => fetch(address, options),
+  run: Pick<ReplayRun, 'id' | 'from' | 'to'>,
+  load: (address: string, options: RequestInit) => Promise<Response> = getData,
 ) {
   const parts = new Map<number, Part>();
-  const lastPart = Math.max(0, Math.ceil((to - from) / PART_SECONDS) - 1);
+  const lastPart = partCount(run) - 1;
   let joined: { key: string; journeys: Journeys } | undefined;
 
-  const partAt = (time: number) => Math.min(lastPart, Math.max(0, Math.floor((time - from) / PART_SECONDS)));
+  const partAt = (time: number) => Math.min(lastPart, Math.max(0, Math.floor((time - run.from) / PART_SECONDS)));
 
   async function fetchPart(index: number) {
     const part: Part = { request: new AbortController() };
     parts.set(index, part);
-    const start = from + index * PART_SECONDS;
-    const query = new URLSearchParams({ from: `${start}`, to: `${Math.min(to, start + PART_SECONDS)}` });
     try {
-      const response = await load(`/api/replay/${runId}/positions?${query}`, { signal: part.request.signal });
+      const response = await load(partAddress(run, index), { signal: part.request.signal });
       if (!response.ok) {
         throw new Error(`Part of the replay could not be loaded: ${response.status}`);
       }

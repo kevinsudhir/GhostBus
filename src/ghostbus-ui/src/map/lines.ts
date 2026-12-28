@@ -1,3 +1,4 @@
+import { getData } from '../shared/getData';
 import type { Line } from '../shared/types';
 
 const RETRY_MS = 5_000;
@@ -5,7 +6,7 @@ const RETRY_MS = 5_000;
 type Entry = { line?: Line };
 
 /** Loads route lines when they are first needed. The browser keeps them for a day. */
-export function createLineStore(load: (address: string) => Promise<Response> = (address) => fetch(address)) {
+export function createLineStore(load: (address: string) => Promise<Response> = getData) {
   const entries = new Map<string, Entry>();
 
   async function fetchLine(id: string, entry: Entry) {

@@ -85,6 +85,7 @@ It never says "cancelled", because the data cannot show that. The code is in [`G
 | [Two projects instead of four](docs/decisions/005-two-projects.md) | Rules in one, the outside world in the other |
 | [Buses are drawn a minute behind](docs/decisions/006-drawn-a-minute-behind.md) | Measured: 0.4% of movement is missing, instead of 35% at 30 seconds |
 | [PostgreSQL instead of SQL Server](docs/decisions/007-postgresql.md) | Small enough for a laptop, and runs on ARM computers |
+| [A public demo without a server](docs/decisions/008-a-demo-without-a-server.md) | Free, always quick, and checked against what the code does |
 
 ## Tests
 
@@ -113,7 +114,7 @@ dotnet run --project src/GhostBus.Web
 
 Then, in another terminal, run `npm ci` and `npm run dev` in `src/ghostbus-ui`, and open <http://localhost:5173>. The API is described at `/openapi/v1.json`.
 
-To put the recorded demo online for others to try, see [hosting](docs/hosting.md).
+To put the recorded demo online for others to try, with or without a server, see [hosting](docs/hosting.md).
 
 ## Data credits
 

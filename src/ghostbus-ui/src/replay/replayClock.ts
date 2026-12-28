@@ -2,15 +2,18 @@
 export class ReplayClock {
   readonly from: number;
   readonly to: number;
+  readonly loops: boolean;
   speed: number;
   #time: number;
   #setAt = 0;
   #isPlaying = false;
   #isWaiting = false;
 
-  constructor(from: number, to: number, speed: number) {
+  /** @param loops Starts again at the end instead of stopping. */
+  constructor(from: number, to: number, speed: number, loops = false) {
     this.from = from;
     this.to = to;
+    this.loops = loops;
     this.speed = speed;
     this.#time = from;
   }
@@ -21,8 +24,10 @@ export class ReplayClock {
 
   time(now: number): number {
     if (this.#isPlaying && !this.#isWaiting) {
-      this.#time = Math.min(this.to, this.#time + (now - this.#setAt) * this.speed);
-      this.#isPlaying = this.#time < this.to;
+      const next = this.#time + (now - this.#setAt) * this.speed;
+      const isOver = next >= this.to;
+      this.#time = !isOver ? next : this.loops ? this.from : this.to;
+      this.#isPlaying = !isOver || this.loops;
     }
     this.#setAt = now;
     return this.#time;
