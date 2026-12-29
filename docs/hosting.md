@@ -13,7 +13,7 @@ npm run build:recorded
 
 Put the `dist-recorded` folder on any host for plain files, in any folder of a website.
 
-On Railway, add a **Website** from this repository. Set its root directory to `src/ghostbus-ui`, its type to **Static site**, its build command to `npm run build:recorded` and its output directory to `dist-recorded`. Static websites are free there.
+On Railway, add a service from this repository and choose **Serve as a Website** in its settings. Set its root directory to `src/ghostbus-ui`, its type to **Static site**, its build command to `npm run build:recorded -- --outDir dist` and its output directory to `dist`, which is the only folder its builder copies. Static websites are free there.
 
 After changing the rules or the recording, start the demo with `docker compose up --build`, and save its answers again with `npm run results -- http://localhost:8080`. Adding `--check` only compares them, which is what CI does.
 
