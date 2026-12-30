@@ -18,7 +18,7 @@
     "test": "vitest"
   },
   "dependencies": {
-    "@fontsource-variable/cabin": "^5.3.1",
+    "@fontsource-variable/cabin": "^6.0.1",
     "@microsoft/signalr": "^10.0.11",
     "maplibre-gl": "^6.23.1",
     "react": "^19.3.1",
